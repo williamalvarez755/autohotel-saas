@@ -192,10 +192,15 @@ async function pagosDeDueno(duenoId) {
  *
  * Salvaguardas:
  * - Exige la confirmación con el usuario EXACTO del dueño.
- * - Se niega si hay estancias activas (dinero sin liquidar).
+ * - Se niega si hay estancias activas (dinero sin liquidar), SALVO
+ *   que se pida `forzar`: a veces una estancia queda "encendida" por
+ *   accidente y no debe bloquear una limpieza administrativa. Al
+ *   forzar, esas estancias se borran junto con el resto (la purga ya
+ *   las eliminaba de todos modos) y el conteo se devuelve para que
+ *   quede en la auditoría.
  * - Todo ocurre en una transacción: o se borra todo o nada.
  */
-async function eliminarDueno(duenoId, confirmarUsuario) {
+async function eliminarDueno(duenoId, confirmarUsuario, forzar = false) {
   return conTransaccion(async (cx) => {
     const [duenos] = await cx.query(
       `SELECT id, nombre, usuario FROM usuarios WHERE id = ? AND rol = 'dueno' LIMIT 1 FOR UPDATE`,
@@ -212,15 +217,18 @@ async function eliminarDueno(duenoId, confirmarUsuario) {
 
     const [hoteles] = await cx.query('SELECT id FROM hoteles WHERE dueno_id = ?', [duenoId]);
     const hotelIds = hoteles.map((h) => h.id);
+    let activasEliminadas = 0;
 
     if (hotelIds.length) {
       const [activas] = await cx.query(
         `SELECT COUNT(*) AS total FROM estancias WHERE hotel_id IN (?) AND estado = 'activa'`,
         [hotelIds]
       );
-      if (activas[0].total > 0) {
+      activasEliminadas = activas[0].total;
+      if (activas[0].total > 0 && !forzar) {
         throw new ErrorNegocio(
-          `No se puede eliminar: tiene ${activas[0].total} estancia(s) activa(s) sin liquidar. Finalícelas primero.`
+          `No se puede eliminar: tiene ${activas[0].total} estancia(s) activa(s) sin liquidar. ` +
+          'Finalícelas primero, o marque "forzar eliminación" para borrarlas de todos modos.'
         );
       }
 
@@ -246,7 +254,13 @@ async function eliminarDueno(duenoId, confirmarUsuario) {
     }
     await cx.query('DELETE FROM usuarios WHERE id = ?', [duenoId]);
 
-    return { id: duenoId, nombre: dueno.nombre, hoteles_eliminados: hotelIds.length };
+    return {
+      id: duenoId,
+      nombre: dueno.nombre,
+      hoteles_eliminados: hotelIds.length,
+      forzado: Boolean(forzar),
+      estancias_activas_eliminadas: activasEliminadas
+    };
   });
 }
 
@@ -315,8 +329,15 @@ async function editarHotel(hotelId, datos) {
  * Si está limpio, borra su estructura (tarifas, productos,
  * habitaciones) y el hotel, en transacción. No toca a los demás
  * hoteles del dueño ni la ficha del propietario.
+ *
+ * Con `forzar` el superadmin se salta TODOS esos bloqueos: purga el
+ * historial del hotel (estancias activas incluidas), desasigna a sus
+ * trabajadores (quedan sin hotel, no se borran) y elimina el hotel.
+ * Pensado para hoteles de prueba o estancias que quedaron abiertas
+ * por accidente; la contabilidad de ese hotel se pierde, por eso la
+ * interfaz lo pide con confirmación aparte y queda auditado.
  */
-async function eliminarHotel(hotelId) {
+async function eliminarHotel(hotelId, forzar = false) {
   return conTransaccion(async (cx) => {
     const [hoteles] = await cx.query(
       'SELECT id, nombre, dueno_id FROM hoteles WHERE id = ? LIMIT 1 FOR UPDATE',
@@ -329,26 +350,26 @@ async function eliminarHotel(hotelId) {
     const [[activas]] = await cx.query(
       `SELECT COUNT(*) AS n FROM estancias WHERE hotel_id = ? AND estado = 'activa'`, [hotelId]
     );
-    if (activas.n > 0) {
-      throw new ErrorNegocio(`No se puede eliminar: hay ${activas.n} habitación(es) ocupada(s) / estancia(s) activa(s). Finalícelas primero.`);
+    if (activas.n > 0 && !forzar) {
+      throw new ErrorNegocio(`No se puede eliminar: hay ${activas.n} habitación(es) ocupada(s) / estancia(s) activa(s). Finalícelas primero, o marque "forzar eliminación".`);
     }
     const [[pendientes]] = await cx.query(
       `SELECT COUNT(*) AS n FROM reservas WHERE hotel_id = ? AND estado = 'pendiente'`, [hotelId]
     );
-    if (pendientes.n > 0) {
-      throw new ErrorNegocio(`No se puede eliminar: hay ${pendientes.n} reserva(s) pendiente(s). Cancélelas o conviértalas primero.`);
+    if (pendientes.n > 0 && !forzar) {
+      throw new ErrorNegocio(`No se puede eliminar: hay ${pendientes.n} reserva(s) pendiente(s). Cancélelas o conviértalas primero, o marque "forzar eliminación".`);
     }
     const [[cajaAbierta]] = await cx.query(
       `SELECT COUNT(*) AS n FROM turnos_caja WHERE hotel_id = ? AND estado = 'abierta'`, [hotelId]
     );
-    if (cajaAbierta.n > 0) {
-      throw new ErrorNegocio('No se puede eliminar: hay una caja abierta en este hotel. Ciérrela primero.');
+    if (cajaAbierta.n > 0 && !forzar) {
+      throw new ErrorNegocio('No se puede eliminar: hay una caja abierta en este hotel. Ciérrela primero, o marque "forzar eliminación".');
     }
     const [[trabajadores]] = await cx.query(
       `SELECT COUNT(*) AS n FROM usuarios WHERE hotel_id = ? AND rol = 'trabajador'`, [hotelId]
     );
-    if (trabajadores.n > 0) {
-      throw new ErrorNegocio(`No se puede eliminar: tiene ${trabajadores.n} trabajador(es) asignado(s). Reasígnelos o elimínelos primero.`);
+    if (trabajadores.n > 0 && !forzar) {
+      throw new ErrorNegocio(`No se puede eliminar: tiene ${trabajadores.n} trabajador(es) asignado(s). Reasígnelos o elimínelos primero, o marque "forzar eliminación".`);
     }
 
     // Historial: si existe, solo se permite la desactivación lógica
@@ -362,7 +383,7 @@ async function eliminarHotel(hotelId) {
          (SELECT COUNT(*) FROM turnos_caja WHERE hotel_id = ?) AS n`,
       [hotelId, hotelId, hotelId, hotelId, hotelId, hotelId]
     );
-    if (historial.n > 0) {
+    if (historial.n > 0 && !forzar) {
       const error = new ErrorNegocio(
         `El hotel tiene ${historial.n} registro(s) de historial (estancias, cobros, reservas…). ` +
         'Para conservar la contabilidad no se elimina físicamente: use la desactivación.'
@@ -371,14 +392,36 @@ async function eliminarHotel(hotelId) {
       throw error;
     }
 
-    // Limpio: borra la estructura y el hotel
+    // Forzado: purga el historial y libera a los trabajadores para que
+    // las llaves foráneas (RESTRICT) no impidan borrar el hotel.
+    if (forzar) {
+      await cx.query('DELETE FROM cobros WHERE hotel_id = ?', [hotelId]);
+      await cx.query('DELETE FROM pedidos WHERE hotel_id = ?', [hotelId]);
+      await cx.query('DELETE FROM movimientos_inventario WHERE hotel_id = ?', [hotelId]);
+      await cx.query('DELETE FROM reservas WHERE hotel_id = ?', [hotelId]);
+      await cx.query('DELETE FROM retiros_caja WHERE hotel_id = ?', [hotelId]);
+      await cx.query('DELETE FROM turnos_caja WHERE hotel_id = ?', [hotelId]);
+      await cx.query('DELETE FROM estancias WHERE hotel_id = ?', [hotelId]);
+      await cx.query(
+        `UPDATE usuarios SET hotel_id = NULL WHERE hotel_id = ? AND rol = 'trabajador'`, [hotelId]);
+    }
+
+    // Borra la estructura y el hotel
     await cx.query('DELETE FROM extras_habitacion WHERE hotel_id = ?', [hotelId]);
     await cx.query('DELETE FROM tarifas WHERE hotel_id = ?', [hotelId]);
     await cx.query('DELETE FROM productos WHERE hotel_id = ?', [hotelId]);
     await cx.query('DELETE FROM habitaciones WHERE hotel_id = ?', [hotelId]);
     await cx.query('DELETE FROM hoteles WHERE id = ?', [hotelId]);
 
-    return { id: hotelId, nombre: hotel.nombre, dueno_id: hotel.dueno_id };
+    return {
+      id: hotelId,
+      nombre: hotel.nombre,
+      dueno_id: hotel.dueno_id,
+      forzado: Boolean(forzar),
+      estancias_activas_eliminadas: activas.n,
+      historial_eliminado: historial.n,
+      trabajadores_desasignados: forzar ? trabajadores.n : 0
+    };
   });
 }
 

@@ -62,6 +62,7 @@ function construirNavegacionSA() {
   nav.querySelectorAll('[data-seccion]').forEach((boton) => {
     boton.addEventListener('click', () => mostrarSeccionSA(boton.dataset.seccion));
   });
+  activarMenuMovil(); // menú desplegable en teléfonos (idempotente)
 }
 
 function mostrarSeccionSA(id) {
@@ -363,13 +364,19 @@ function modalEliminarDueno(dueno) {
         Esta acción <strong>no se puede deshacer</strong>: se borrarán sus
         ${dueno.hoteles.length} hotel(es) con habitaciones, tarifas, trabajadores,
         estancias, cobros, reservas, inventario y el historial de pagos.<br>
-        <span class="suave">Si solo dejó de pagar temporalmente, use "Suspender".
-        No se permite eliminar si hay estancias activas sin liquidar.</span>
+        <span class="suave">Si solo dejó de pagar temporalmente, use "Suspender".</span>
       </p>
       <div class="campo" style="margin-top:14px">
         <label>Para confirmar, escriba el usuario del dueño: <strong style="color:var(--rojo)">${escapar(dueno.usuario)}</strong></label>
         <input id="med-confirmar" maxlength="50" autocapitalize="none" autocomplete="off" spellcheck="false">
-      </div>`,
+      </div>
+      <label style="display:flex;gap:9px;align-items:flex-start;font-size:13px;line-height:1.45;cursor:pointer;
+                    border:1px solid rgba(239,68,68,0.35);background:var(--rojo-tinta);border-radius:11px;padding:11px 12px">
+        <input type="checkbox" id="med-forzar" style="margin-top:2px;flex-shrink:0">
+        <span>Forzar la eliminación aunque tenga <strong>estancias activas sin liquidar</strong>
+          (útil cuando una habitación quedó "encendida" por error). Esas estancias se borrarán
+          junto con todo lo demás.</span>
+      </label>`,
     pie: `<button class="boton secundario" id="med-cancelar">Cancelar</button>
           <button class="boton peligro" id="med-eliminar">Eliminar definitivamente</button>`
   });
@@ -377,7 +384,10 @@ function modalEliminarDueno(dueno) {
   document.getElementById('med-eliminar').addEventListener('click', async () => {
     const confirmacion = valorModal('#med-confirmar');
     if (!confirmacion) return aviso('Escriba el usuario del dueño para confirmar', true);
-    const respuesta = await apiDelete(`/superadmin/duenos/${dueno.id}`, { confirmar_usuario: confirmacion });
+    const forzar = document.querySelector('.fondo-modal #med-forzar').checked;
+    const respuesta = await apiDelete(`/superadmin/duenos/${dueno.id}`, {
+      confirmar_usuario: confirmacion, forzar
+    });
     avisoRespuesta(respuesta);
     if (respuesta.success) { cerrarModal(); await cargarDuenos(); }
   });
@@ -476,20 +486,30 @@ function modalEliminarHotel(dueno, hotel) {
       <div class="campo" style="margin-top:8px">
         <label>Escriba <strong style="color:var(--rojo)">ELIMINAR</strong> para confirmar</label>
         <input id="meh-confirmar" maxlength="20" autocomplete="off" spellcheck="false" placeholder="ELIMINAR">
-      </div>`,
+      </div>
+      <label style="display:flex;gap:9px;align-items:flex-start;font-size:13px;line-height:1.45;cursor:pointer;
+                    border:1px solid rgba(239,68,68,0.35);background:var(--rojo-tinta);border-radius:11px;padding:11px 12px">
+        <input type="checkbox" id="meh-forzar" style="margin-top:2px;flex-shrink:0">
+        <span>Forzar: borrar aunque tenga <strong>estancias activas, reservas, caja abierta o
+          historial</strong>. Se pierde la contabilidad de este hotel y sus trabajadores quedan
+          sin hotel asignado (no se eliminan).</span>
+      </label>`,
     pie: `<button class="boton secundario" id="meh-cancelar">Cancelar</button>
           <button class="boton peligro" id="meh-eliminar">Eliminar hotel</button>`
   });
   document.getElementById('meh-cancelar').addEventListener('click', cerrarModal);
   document.getElementById('meh-eliminar').addEventListener('click', async () => {
     if (valorModal('#meh-confirmar') !== 'ELIMINAR') return aviso('Escriba ELIMINAR para confirmar', true);
-    const respuesta = await apiDelete(`/superadmin/hoteles/${hotel.id}`);
+    const forzar = document.querySelector('.fondo-modal #meh-forzar').checked;
+    const respuesta = await apiDelete(`/superadmin/hoteles/${hotel.id}`, { forzar });
     if (respuesta.success) {
       avisoRespuesta(respuesta);
       cerrarModal();
       await cargarDuenos();
       return;
     }
+    // Ya venía forzado: el fallo es otro, no tiene sentido ofrecer desactivar
+    if (forzar) return avisoRespuesta(respuesta);
     // El backend bloqueó por historial: ofrecer desactivación
     cerrarModal();
     abrirModal({

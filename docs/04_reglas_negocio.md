@@ -109,6 +109,17 @@ Campana con badge en la barra superior (polling 25 s) y lista completa en el das
 - **Red de seguridad**: antes de restaurar se guarda automáticamente un respaldo del estado actual en `respaldos/` — sin ese respaldo previo no se restaura. Todo corre en una transacción (o entra todo, o no entra nada).
 - **Sesiones**: al restaurar se cierran todas las sesiones menos la del superadmin que restaura (una sesión vieja podría apuntar a un id de usuario que ahora es otra persona con otros permisos).
 
+## Eliminación forzada (superadmin)
+
+Las eliminaciones del superadmin se bloquean cuando hay procesos abiertos (estancias activas sin liquidar, reservas pendientes, caja abierta, trabajadores asignados o historial contable). Ese bloqueo protege el dinero sin liquidar, pero en la práctica una habitación puede quedar "encendida" por accidente y dejar al propietario o al hotel imposibles de borrar.
+
+Por eso ambas eliminaciones aceptan **modo forzado** (`forzar: true`), que el superadmin marca con una casilla aparte en el modal:
+
+- **Propietario** (`DELETE /superadmin/duenos/:id`): se salta el bloqueo por estancias activas. Sigue exigiendo escribir el usuario exacto del dueño — forzar no reemplaza esa confirmación. Las estancias activas se borran junto con el resto de la purga.
+- **Hotel** (`DELETE /superadmin/hoteles/:id`): se salta estancias activas, reservas pendientes, caja abierta, trabajadores asignados e historial. Purga el historial del hotel y **desasigna** a sus trabajadores (`hotel_id = NULL`): no se eliminan, quedan libres para reasignarlos.
+
+Todo ocurre en una transacción y queda en la auditoría con la marca `[FORZADO: …]` y los conteos exactos de lo que se borró. Sin `forzar`, el comportamiento es idéntico al de siempre; los mensajes de bloqueo ahora mencionan la salida.
+
 ## Usuarios y jerarquía
 
 - El dueño solo ve/crea/edita/desactiva trabajadores **suyos** (`dueno_id`) y solo puede asignarlos a **sus** hoteles.

@@ -4,6 +4,19 @@ Registro de cambios mayores del sistema. Cada entrada documenta QUÉ cambió, PO
 
 ---
 
+## 2026-07-18 · v2.12 — Eliminación forzada del superadmin
+
+**Suite e2e: 242 → 258 pruebas.** Sin cambios de esquema (no requiere migración).
+
+Pedido por el usuario: a veces una habitación queda "encendida" por accidente y esa estancia activa dejaba al propietario (y al hotel) imposibles de eliminar. Ahora ambas eliminaciones del superadmin aceptan `forzar: true`, marcado con una casilla roja aparte en el modal:
+
+- **Propietario**: se salta el bloqueo por estancias activas; esas estancias se borran con el resto de la purga. La confirmación con el usuario EXACTO sigue siendo obligatoria (forzar no la reemplaza — probado).
+- **Hotel**: se salta estancias activas, reservas pendientes, caja abierta, trabajadores asignados e historial. Purga el historial del hotel y **desasigna** a sus trabajadores (`hotel_id = NULL`): no se eliminan, quedan libres para reasignar.
+- Sin `forzar` el comportamiento es idéntico al de antes; los mensajes de bloqueo ahora mencionan la salida ("…o marque forzar eliminación").
+- Auditoría con marca `[FORZADO: …]` y conteos exactos (estancias activas borradas, registros de historial, trabajadores desasignados).
+
+Archivos: `services/superadminService.js`, `controllers/superadminController.js`, `public/js/superadmin.js`, `test/e2e.js` (sección T, 16 pruebas), docs `04`, `API.md`. Verificado en el navegador: sin marcar la casilla el borrado se rechaza con el mensaje nuevo; al marcarla elimina al dueño con su estancia activa y la auditoría guarda `[FORZADO: 1 estancia(s) activa(s) borradas sin liquidar]`.
+
 ## 2026-07-18 · v2.11.1 — Optimización de interfaz para teléfonos
 
 Solo CSS, en un bloque `@media (max-width: 640px)` al final de `estilos.css`: **no alcanza a tablets (≥768px) ni escritorio**, cuyas reglas quedan idénticas (verificado con estilos computados a 961px y 768px).

@@ -72,10 +72,19 @@ async function eliminarDueno(req, res) {
   const id = v.idValido(req.params.id);
   // Confirmación fuerte: hay que escribir el usuario exacto del dueño
   const confirmacion = v.textoRequerido((req.body || {}).confirmar_usuario, 'confirmar_usuario', 50).toLowerCase();
-  const resultado = await superadminService.eliminarDueno(id, confirmacion);
+  // Forzado: ignora el bloqueo por estancias activas (quedan borradas)
+  const forzar = (req.body || {}).forzar === true;
+  const resultado = await superadminService.eliminarDueno(id, confirmacion, forzar);
   await auditoriaService.registrar(req.usuario, req, 'dueno.eliminar',
-    `Dueño #${id} "${resultado.nombre}" eliminado con ${resultado.hoteles_eliminados} hotel(es)`);
-  return ok(res, resultado, `Dueño "${resultado.nombre}" eliminado definitivamente junto con todos sus datos`);
+    `Dueño #${id} "${resultado.nombre}" eliminado con ${resultado.hoteles_eliminados} hotel(es)` +
+    (resultado.forzado
+      ? ` [FORZADO: ${resultado.estancias_activas_eliminadas} estancia(s) activa(s) borradas sin liquidar]`
+      : ''));
+  return ok(res, resultado,
+    `Dueño "${resultado.nombre}" eliminado definitivamente junto con todos sus datos` +
+    (resultado.forzado && resultado.estancias_activas_eliminadas > 0
+      ? ` (incluidas ${resultado.estancias_activas_eliminadas} estancia(s) activa(s))`
+      : ''));
 }
 
 async function suspender(req, res) {
@@ -152,10 +161,18 @@ async function editarHotel(req, res) {
 
 async function eliminarHotel(req, res) {
   const id = v.idValido(req.params.id);
-  const resultado = await superadminService.eliminarHotel(id);
+  // Forzado: ignora estancias activas, reservas, caja e historial
+  const forzar = (req.body || {}).forzar === true;
+  const resultado = await superadminService.eliminarHotel(id, forzar);
   await auditoriaService.registrar(req.usuario, req, 'hotel.eliminar',
-    `Hotel #${id} "${resultado.nombre}" eliminado físicamente (sin historial)`);
-  return ok(res, resultado, `Hotel "${resultado.nombre}" eliminado`);
+    `Hotel #${id} "${resultado.nombre}" eliminado físicamente` +
+    (resultado.forzado
+      ? ` [FORZADO: ${resultado.estancias_activas_eliminadas} estancia(s) activa(s), ` +
+        `${resultado.historial_eliminado} registro(s) de historial borrados, ` +
+        `${resultado.trabajadores_desasignados} trabajador(es) desasignado(s)]`
+      : ' (sin historial)'));
+  return ok(res, resultado,
+    `Hotel "${resultado.nombre}" eliminado` + (resultado.forzado ? ' (forzado)' : ''));
 }
 
 module.exports = {

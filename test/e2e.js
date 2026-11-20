@@ -1165,6 +1165,93 @@ async function principal() {
   probar('Los respaldos del servidor se listan (incluye el pre-restauración)',
     archivosS.success && archivosS.data.some((a) => a.nombre.startsWith('pre-restauracion-')));
 
+  console.log('\n=== T. Eliminación forzada (estancias "encendidas" por accidente) ===');
+  // Escenario completo y aislado: dueño de prueba con hotel, habitación,
+  // tarifa, trabajador y una estancia ACTIVA que quedó abierta.
+  const duenoT = await llamar('admin', 'POST', '/superadmin/duenos',
+    { nombre: 'Dueño Forzar', usuario: 'e2e.forzar', password: 'forzar123' });
+  probar('Se crea el dueño de prueba para el forzado', duenoT.success);
+  const hotelT = await llamar('admin', 'POST', '/superadmin/hoteles',
+    { dueno_id: duenoT.data.id, nombre: 'Hotel Forzar', direccion: 'Prueba' });
+  probar('Se crea su hotel', hotelT.success);
+  await ingresar('e2e.forzar', 'forzar123');
+  const habT = await llamar('e2e.forzar', 'POST', '/habitaciones', {
+    nombre: 'F-01', precio_noche: 200, precio_hora_extra: 30,
+    tarifas: [{ nombre: '3 horas', horas: 3, precio: 100 }]
+  });
+  probar('Se crea la habitación con su tarifa', habT.success);
+  const tableroT = await llamar('e2e.forzar', 'GET', '/habitaciones');
+  const habitacionT = tableroT.data.habitaciones.find((h) => h.id === habT.data.id);
+  const entradaT = await llamar('e2e.forzar', 'POST', '/estancias', {
+    habitacion_id: habitacionT.id, tipo: 'horas', tarifa_id: habitacionT.tarifas[0].id
+  });
+  probar('Queda una estancia ACTIVA sin liquidar (el accidente)', entradaT.success);
+
+  // Sin forzar: el bloqueo de siempre sigue protegiendo
+  const hotelBloqueado = await llamar('admin', 'DELETE', `/superadmin/hoteles/${hotelT.data.id}`, {});
+  probar('Sin forzar, el hotel con estancia activa sigue bloqueado',
+    !hotelBloqueado.success && hotelBloqueado.message.includes('activa'));
+  const duenoBloqueado = await llamar('admin', 'DELETE', `/superadmin/duenos/${duenoT.data.id}`,
+    { confirmar_usuario: 'e2e.forzar' });
+  probar('Sin forzar, el dueño con estancia activa sigue bloqueado',
+    !duenoBloqueado.success && duenoBloqueado.message.includes('activa'));
+  probar('El mensaje de bloqueo explica la salida (forzar)',
+    duenoBloqueado.message.includes('forzar'));
+
+  // Forzar requiere seguir confirmando el usuario exacto
+  const forzarMalConfirmado = await llamar('admin', 'DELETE', `/superadmin/duenos/${duenoT.data.id}`,
+    { confirmar_usuario: 'quien.sea', forzar: true });
+  probar('Forzar NO salta la confirmación del usuario exacto (400)', forzarMalConfirmado.status === 400);
+  const forzarComoDueno = await llamar('e2e.forzar', 'DELETE', `/superadmin/duenos/${duenoT.data.id}`,
+    { confirmar_usuario: 'e2e.forzar', forzar: true });
+  probar('Un dueño no puede forzar la eliminación (403)', forzarComoDueno.status === 403);
+
+  // Forzar el HOTEL: purga historial y libera trabajadores
+  const trabajadorT = await llamar('e2e.forzar', 'POST', '/usuarios', {
+    nombre: 'Trabajador Forzar', usuario: 'e2e.trabforzar', password: 'trab123', hotel_id: hotelT.data.id
+  });
+  probar('El hotel tiene un trabajador asignado', trabajadorT.success);
+  const hotelForzado = await llamar('admin', 'DELETE', `/superadmin/hoteles/${hotelT.data.id}`, { forzar: true });
+  probar('FORZADO: el hotel se elimina con estancia activa y trabajador',
+    hotelForzado.success && hotelForzado.data.forzado === true
+    && hotelForzado.data.estancias_activas_eliminadas === 1
+    && hotelForzado.data.trabajadores_desasignados === 1);
+  const [hotelBD] = await bd.query('SELECT COUNT(*) AS n FROM hoteles WHERE id = ?', [hotelT.data.id]);
+  const [estanciasForzadasBD] = await bd.query('SELECT COUNT(*) AS n FROM estancias WHERE hotel_id = ?', [hotelT.data.id]);
+  probar('El hotel y su estancia activa ya no existen',
+    Number(hotelBD[0].n) === 0 && Number(estanciasForzadasBD[0].n) === 0);
+  const [trabBD] = await bd.query(
+    "SELECT hotel_id, activo FROM usuarios WHERE usuario = 'e2e.trabforzar'");
+  probar('El trabajador NO se borra: queda sin hotel asignado',
+    trabBD.length === 1 && trabBD[0].hotel_id === null);
+
+  // Forzar el DUEÑO completo (con un segundo hotel y otra estancia activa)
+  const hotelT2 = await llamar('admin', 'POST', '/superadmin/hoteles',
+    { dueno_id: duenoT.data.id, nombre: 'Hotel Forzar 2', direccion: 'Prueba' });
+  await ingresar('e2e.forzar', 'forzar123');
+  const habT2 = await llamar('e2e.forzar', 'POST', '/habitaciones', {
+    nombre: 'F-02', precio_noche: 200, precio_hora_extra: 30,
+    tarifas: [{ nombre: '3 horas', horas: 3, precio: 100 }]
+  });
+  const tableroT2 = await llamar('e2e.forzar', 'GET', '/habitaciones');
+  const habitacionT2 = tableroT2.data.habitaciones.find((h) => h.id === habT2.data.id);
+  await llamar('e2e.forzar', 'POST', '/estancias', {
+    habitacion_id: habitacionT2.id, tipo: 'horas', tarifa_id: habitacionT2.tarifas[0].id
+  });
+  const duenoForzado = await llamar('admin', 'DELETE', `/superadmin/duenos/${duenoT.data.id}`,
+    { confirmar_usuario: 'e2e.forzar', forzar: true });
+  probar('FORZADO: el dueño se elimina con su estancia activa',
+    duenoForzado.success && duenoForzado.data.forzado === true
+    && duenoForzado.data.estancias_activas_eliminadas === 1);
+  const [duenoBD] = await bd.query('SELECT COUNT(*) AS n FROM usuarios WHERE id = ?', [duenoT.data.id]);
+  const [hoteles2BD] = await bd.query('SELECT COUNT(*) AS n FROM hoteles WHERE dueno_id = ?', [duenoT.data.id]);
+  probar('El dueño y sus hoteles quedaron borrados',
+    Number(duenoBD[0].n) === 0 && Number(hoteles2BD[0].n) === 0);
+  const [auditoriaT] = await bd.query(
+    "SELECT detalle FROM auditoria WHERE accion = 'dueno.eliminar' ORDER BY id DESC LIMIT 1");
+  probar('La eliminación forzada queda marcada en la auditoría',
+    auditoriaT.length === 1 && auditoriaT[0].detalle.includes('FORZADO'));
+
   await bd.end();
 
   console.log('\n============================================');

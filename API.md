@@ -205,8 +205,8 @@ Cada dueño: datos, suscripción (`suscripcion_estado`, `fecha_vencimiento`), **
 ### POST /superadmin/duenos — [S] — `{ nombre, usuario, password, fecha_vencimiento? }` (por defecto: hoy + 1 mes).
 ### PUT /superadmin/duenos/:id — [S] — `{ nombre, password?, dpi, nit, telefono, correo, direccion, observaciones }`
 Edita la ficha completa del propietario. El correo, si viene, se valida de formato.
-### DELETE /superadmin/duenos/:id — [S] — `{ confirmar_usuario }` (el usuario EXACTO del dueño)
-Elimina DEFINITIVAMENTE al dueño y toda su jerarquía (hoteles, trabajadores, habitaciones, tarifas, estancias, cobros, reservas, inventario, pagos, suscripción) en una transacción. Rechazado (400) sin confirmación correcta o si hay estancias activas sin liquidar. Pensado para cuentas morosas que quedaron como datos muertos.
+### DELETE /superadmin/duenos/:id — [S] — `{ confirmar_usuario, forzar? }`
+Elimina DEFINITIVAMENTE al dueño y toda su jerarquía (hoteles, trabajadores, habitaciones, tarifas, estancias, cobros, reservas, inventario, pagos, suscripción) en una transacción. `confirmar_usuario` debe ser el usuario EXACTO del dueño. Rechazado (400) sin confirmación correcta o si hay estancias activas sin liquidar. Con **`forzar: true`** se salta ese bloqueo y las estancias activas se borran con el resto (la confirmación del usuario sigue siendo obligatoria). La respuesta incluye `forzado` y `estancias_activas_eliminadas`; la auditoría lo marca con `[FORZADO: …]`.
 > `POST /superadmin/duenos` y `GET /superadmin/duenos` incluyen la ficha (DPI, NIT, teléfono, correo, dirección, observaciones, fecha de registro, último acceso, conteo de hoteles). Toda acción del superadmin queda en `auditoria` (usuario, IP, fecha).
 ### POST /superadmin/duenos/:id/suspender — [S] — bloquea al dueño y a TODOS sus trabajadores (también sesiones abiertas).
 ### POST /superadmin/duenos/:id/reactivar — [S] — quita la suspensión manual (si está vencida sigue bloqueada hasta pagar).
@@ -219,8 +219,9 @@ Guarda el pago, extiende el vencimiento **un mes** desde `max(hoy, vencimiento a
 ### POST /superadmin/hoteles — [S] — `{ dueno_id, nombre, direccion, minutos_alerta_limpieza?, horas_noche? }`
 ### PUT /superadmin/hoteles/:id — [S] — mismos campos + `activo` (desactivación lógica).
 No se puede desactivar un hotel con estancias activas (quedaría dinero sin liquidar): 400 con el conteo de estancias abiertas.
-### DELETE /superadmin/hoteles/:id — [S]
+### DELETE /superadmin/hoteles/:id — [S] — `{ forzar? }`
 Elimina FÍSICAMENTE un hotel solo si NO tiene procesos críticos (estancias activas / habitaciones ocupadas, reservas pendientes, caja abierta, trabajadores asignados) ni historial (estancias, cobros, reservas, pedidos, movimientos, turnos). Si hay historial, se rechaza y se usa la desactivación lógica. No afecta a los demás hoteles del dueño.
+Con **`forzar: true`** se saltan TODOS esos bloqueos: purga el historial del hotel y **desasigna** a sus trabajadores (`hotel_id = NULL`, no se eliminan). La respuesta incluye `forzado`, `estancias_activas_eliminadas`, `historial_eliminado` y `trabajadores_desasignados`; queda auditado con `[FORZADO: …]`.
 
 ## Consultas avanzadas y mantenimiento (solo superadmin)
 

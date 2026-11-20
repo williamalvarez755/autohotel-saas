@@ -1464,10 +1464,127 @@ html[data-tema="claro"] .rep-tab.activo-tab { color: var(--primario-hover) !impo
    lo de esos tamaños queda exactamente igual. Va al final del
    archivo para ganar el cascade sin tocar las reglas base.
    ============================================================ */
+/* El botón flotante y la hoja del menú móvil SOLO existen en
+   teléfonos: fuera de ese rango quedan ocultos por completo. */
+.boton-menu-movil { display: none; }
+.menu-movil { display: none; }
+
 @media (max-width: 640px) {
   /* iOS hace zoom automático al enfocar campos con fuente <16px */
   .campo input, .campo select, .campo textarea,
   .buscador-pos input, .controles-pos input { font-size: 16px; }
+
+  /* La barra fija de abajo desaparece: el menú ahora es DESPLEGABLE
+     (botón flotante → hoja inferior con todos los módulos) */
+  .navegacion { display: none; }
+
+  .boton-menu-movil {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: fixed;
+    right: 16px;
+    bottom: calc(16px + env(safe-area-inset-bottom));
+    width: 58px;
+    height: 58px;
+    border-radius: 50%;
+    background: var(--gradiente-primario);
+    color: #ffffff;
+    border: none;
+    cursor: pointer;
+    z-index: 55;
+    box-shadow: 0 8px 24px -6px rgba(37, 99, 235, 0.65), 0 2px 8px rgba(2, 6, 17, 0.4);
+    transition: transform 0.1s, filter 0.15s;
+  }
+  .boton-menu-movil:active { transform: scale(0.92); }
+
+  .menu-movil.abierto {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 70;
+  }
+  .menu-movil-fondo {
+    position: absolute;
+    inset: 0;
+    background: rgba(2, 6, 17, 0.6);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    animation: aparecer-fondo 0.18s ease-out;
+  }
+  html[data-tema="claro"] .menu-movil-fondo { background: rgba(15, 23, 42, 0.4); }
+  .menu-movil-hoja {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: var(--panel);
+    border-top: 1px solid var(--borde);
+    border-radius: 20px 20px 0 0;
+    padding: 8px 16px calc(18px + env(safe-area-inset-bottom));
+    max-height: 78vh;
+    max-height: 78dvh;
+    overflow-y: auto;
+    animation: subir-hoja 0.22s ease-out;
+  }
+  .menu-movil-asa {
+    width: 42px;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--borde-fuerte);
+    margin: 6px auto 8px;
+  }
+  .menu-movil-grupo {
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--texto-suave);
+    font-weight: 700;
+    margin: 12px 2px 8px;
+  }
+  .menu-movil-rejilla {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+  .menu-movil-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    background: var(--tarjeta);
+    border: 1px solid var(--borde);
+    border-radius: 14px;
+    padding: 12px 6px 10px;
+    color: var(--texto);
+    font-family: inherit;
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    min-height: 68px;
+  }
+  .menu-movil-item .ico { display: flex; color: var(--texto-suave); }
+  .menu-movil-item svg { width: 22px; height: 22px; }
+  .menu-movil-item:active { transform: scale(0.96); }
+  .menu-movil-item.activo {
+    border-color: var(--primario);
+    background: var(--primario-tinta);
+    color: var(--primario-claro);
+    box-shadow: inset 0 0 0 1px var(--primario);
+  }
+  .menu-movil-item.activo .ico { color: var(--primario-claro); }
+  .menu-movil-pie {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 16px;
+    padding-top: 12px;
+    border-top: 1px solid var(--borde-suave);
+    font-size: 12px;
+    color: var(--texto-suave);
+  }
+  .menu-movil-pie .titulo-pie { font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; }
+  .menu-movil-pie .nombre-pie { color: var(--texto-fuerte); font-weight: 600; font-size: 13px; }
 
   /* Objetivos táctiles cómodos (~44px) */
   .boton { min-height: 44px; }
@@ -1480,8 +1597,9 @@ html[data-tema="claro"] .rep-tab.activo-tab { color: var(--primario-hover) !impo
   .usuario-mini { display: none; }
   .selector-hotel { max-width: 132px; padding: 8px 9px; font-size: 13px; }
 
-  /* Contenido y encabezados más aprovechados */
-  .contenido { padding: 14px 12px 118px; }
+  /* Contenido y encabezados más aprovechados (sin barra inferior,
+     solo se deja espacio para el botón flotante del menú) */
+  .contenido { padding: 14px 12px 96px; }
   .encabezado-seccion { margin-bottom: 16px; }
   .encabezado-seccion h2 { font-size: 19px; }
   .encabezado-seccion .fila-flex { width: 100%; }

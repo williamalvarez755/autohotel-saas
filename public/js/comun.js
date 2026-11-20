@@ -189,3 +189,75 @@ function opcionActiva(contenedor) {
   const activa = contenedor.querySelector('.opcion.activa');
   return activa ? activa.dataset.valor : null;
 }
+
+// ============================================================
+// Menú móvil desplegable (visible solo en teléfonos vía CSS).
+// Un botón flotante abre una hoja inferior con TODOS los módulos,
+// clonados de la navegación real (#navegacion): siempre queda en
+// sincronía y el clic delega en el botón original, así toda la
+// lógica de secciones vive en un solo lugar.
+// ============================================================
+function activarMenuMovil() {
+  if (document.getElementById('boton-menu-movil')) return; // ya existe
+
+  const fab = document.createElement('button');
+  fab.id = 'boton-menu-movil';
+  fab.className = 'boton-menu-movil';
+  fab.setAttribute('aria-label', 'Abrir menú de módulos');
+  fab.innerHTML = icono('menu', 24);
+  document.body.appendChild(fab);
+
+  const capa = document.createElement('div');
+  capa.id = 'menu-movil';
+  capa.className = 'menu-movil';
+  capa.innerHTML = `
+    <div class="menu-movil-fondo"></div>
+    <nav class="menu-movil-hoja" aria-label="Módulos"></nav>`;
+  document.body.appendChild(capa);
+
+  const cerrar = () => capa.classList.remove('abierto');
+  capa.querySelector('.menu-movil-fondo').addEventListener('click', cerrar);
+
+  fab.addEventListener('click', () => {
+    const nav = document.getElementById('navegacion');
+    if (!nav) return;
+    const hoja = capa.querySelector('.menu-movil-hoja');
+
+    // Reconstruir desde la navegación real: grupos → rejillas de módulos
+    const piezas = ['<div class="menu-movil-asa"></div>'];
+    let rejillaAbierta = false;
+    let piePendiente = '';
+    [...nav.children].forEach((el) => {
+      if (el.classList.contains('grupo-nav')) {
+        if (rejillaAbierta) piezas.push('</div>');
+        piezas.push(`<div class="menu-movil-grupo">${escapar(el.textContent.trim())}</div>`);
+        piezas.push('<div class="menu-movil-rejilla">');
+        rejillaAbierta = true;
+      } else if (el.dataset && el.dataset.seccion) {
+        if (!rejillaAbierta) { piezas.push('<div class="menu-movil-rejilla">'); rejillaAbierta = true; }
+        const ico = el.querySelector('.ico');
+        piezas.push(`
+          <button class="menu-movil-item ${el.classList.contains('activo') ? 'activo' : ''}"
+                  data-ir-seccion="${el.dataset.seccion}">
+            <span class="ico">${ico ? ico.innerHTML : ''}</span>
+            <span>${escapar(el.textContent.trim())}</span>
+          </button>`);
+      } else if (el.classList.contains('pie-nav')) {
+        piePendiente = `<div class="menu-movil-pie">${el.innerHTML}</div>`;
+      }
+    });
+    if (rejillaAbierta) piezas.push('</div>');
+    piezas.push(piePendiente);
+    hoja.innerHTML = piezas.join('');
+
+    hoja.querySelectorAll('[data-ir-seccion]').forEach((boton) => {
+      boton.addEventListener('click', () => {
+        const original = nav.querySelector(`[data-seccion="${boton.dataset.irSeccion}"]`);
+        if (original) original.click();
+        cerrar();
+      });
+    });
+
+    capa.classList.add('abierto');
+  });
+}

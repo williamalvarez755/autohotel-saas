@@ -169,6 +169,7 @@ function construirNavegacion() {
   nav.querySelectorAll('[data-seccion]').forEach((boton) => {
     boton.addEventListener('click', () => mostrarSeccion(boton.dataset.seccion));
   });
+  activarMenuMovil(); // menú desplegable en teléfonos (idempotente)
 }
 
 const CARGADORES = {

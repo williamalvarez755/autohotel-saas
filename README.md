@@ -30,6 +30,16 @@ Cubren login por rol, suspensión/vencimiento, cambio de hotel, aislamiento mult
 | `jorge` | `trab123` | Trabajador | AutoHotel Luna Azul |
 | `ana` | `trab123` | Trabajadora | AutoHotel Las Palmas |
 
+### Olvidé la contraseña del superadmin
+
+Rescate directo contra la base de datos (no imprime ni guarda la contraseña):
+
+```
+node scripts/restablecer-password.js admin "NuevaClaveSegura"
+```
+
+Usa la base configurada en `.env`. Para la base en la nube se le pasan las variables de esa base (`DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`, `DB_SSL=1`, `DB_SSL_CA=db/ca.pem`) antes de ejecutarlo. Si el usuario no existe, el script lista los superadmins registrados; si estaba desactivado, lo reactiva.
+
 Cada hotel se crea con 8 habitaciones, su **menú de tarifas** (paquetes precio/tiempo distintos por hotel: 3/6 h, 3/5 h y 3/4 h), precio de noche, precio de hora extra y 10 productos típicos.
 
 ## Qué hace el sistema

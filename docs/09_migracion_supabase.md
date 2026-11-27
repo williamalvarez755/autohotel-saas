@@ -96,7 +96,7 @@ La suite completa corre contra cualquiera de los dos motores:
 npm test
 ```
 
-Resultado al preparar esta migración: **259/259 en PostgreSQL 16** y **259/259 en MySQL/MariaDB**, con el mismo código.
+Resultado al preparar esta migración: **259/259 en PostgreSQL 16 (Docker)**, **259/259 contra el Supabase real del proyecto** (región us-east-2, Session pooler) y **259/259 en MySQL/MariaDB**, con el mismo código.
 
 Para probar en local sin tocar la nube, con Docker:
 
@@ -110,6 +110,7 @@ y luego las variables `DB_MOTOR=postgres`, `DB_HOST=127.0.0.1`, `DB_PORT=5433`, 
 
 ## Limitaciones conocidas
 
-- **Use el Session pooler de Supabase** (puerto 5432 del host `pooler`), no el *Transaction pooler* (6543): este último no mantiene el estado de sesión que necesitan las transacciones con `SET`.
+- **Use el Session pooler de Supabase**: el host `aws-0-<región>.pooler.supabase.com` en el **puerto 5432**. El panel de Supabase ofrece por defecto el *Transaction pooler* (puerto **6543**), que no garantiza el estado de sesión que necesitan las transacciones con `SET` (restauración de respaldos).
+- **No hace falta el complemento "Dedicated IPv4" de pago.** La conexión *directa* (`db.<ref>.supabase.co`) es solo IPv6 y no sirve ni desde Render ni desde una red doméstica sin IPv6; el *shared pooler* acepta IPv4 sin costo. Comprobado: el host directo no resuelve ninguna dirección IPv4 y el pooler sí (13.59.95.192).
 - La restauración de respaldos ejecuta `SET session_replication_role`, que requiere un rol con privilegios. El usuario `postgres` del proyecto lo tiene; un rol restringido no podría restaurar.
 - `db/schema.postgres.sql` es **generado**: no editarlo a mano. Cambie `db/schema.sql` y vuelva a ejecutar `npm run db:traducir:pg`.

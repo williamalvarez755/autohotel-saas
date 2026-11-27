@@ -4,6 +4,28 @@ Registro de cambios mayores del sistema. Cada entrada documenta QUÉ cambió, PO
 
 ---
 
+## 2026-11-27 · v3.0 — Rediseño completo de la interfaz ("Cristal") + identidad AutoHoteles ByTe
+
+Reconstrucción total de la capa visual a pedido del usuario: no un ajuste de colores, sino **otra estructura, otra distribución de módulos y otra experiencia**. Cero cambios de backend: las 258 pruebas e2e siguen pasando sin tocar una línea de servidor.
+
+### Identidad
+Logo real del cliente (AutoHoteles ByTe) integrado en `public/img/`: `logo.png` e `isotipo.png` (recortados del original) más `logo-claro.png` e `isotipo-claro.png`, variantes generadas aclarando los tonos muy oscuros para que el logo se lea sobre fondo oscuro. El login usa el logo completo; la barra lateral, el isotipo. Favicon incluido.
+
+### Nueva distribución (lo que más cambia para el cliente)
+- **Barra lateral permanente** (antes la navegación compartía la barra superior): marca arriba, módulos agrupados **por intención** y el hotel activo fijo abajo.
+- Los grupos pasan de "Panel / Operación / Gestión" (con todo amontonado en Gestión) a **Recepción** (Tablero, Estancias, Reservas, Limpieza), **Dinero** (Gastos, Historial de caja, Reportes) y **Configuración** (Inventario, Habitaciones, Trabajadores). "Cajas" → "Historial de caja" y "Usuarios" → "Trabajadores": nombres que se entienden sin explicación.
+- **Barra superior contextual**: dice siempre en qué sección está el usuario y para qué sirve (título + subtítulo), y deja a la derecha solo lo que es contexto o acción (hotel activo, caja, alertas, tema, cuenta).
+- **Menú de cuenta** en el avatar: agrupa identidad, cambio de contraseña y cierre de sesión, que antes ocupaban espacio sueltos en la barra.
+- **Inicio renovado**: saludo por hora del día, 4 indicadores (ingresos, % de ocupación calculado, clientes, pendientes) y dos paneles — "¿Qué quiere hacer?" con seis accesos directos a las acciones reales y "Requiere su atención" con las alertas.
+
+### Identidad visual
+Sistema de diseño **Cristal**: glassmorphism real (superficies translúcidas con `backdrop-filter` sobre dos auroras difusas fijas), paleta sobria derivada del azul del logo, estados en tonos apagados (verde salvia, ámbar, terracota, lila) y el ámbar reservado solo para dinero. Jerarquía por espacio y tamaño, no por saturación. **Los dos temas son completos**: el claro no es una inversión, tiene sus propios tokens (vidrio blanco translúcido, sombras suaves, logo original) y el oscuro usa el logo aclarado.
+
+### Compatibilidad
+`estilos.css` se reescribió entero (1.716 líneas) **conservando el contrato de nombres de clase** que genera el JS — se verificó clase por clase contra un inventario extraído de los `.js`. Se agregó una base para controles sueltos (inputs dentro de tablas) con `:where()` para que nunca pise a los componentes. Los IDs que usa la lógica (`selector-hotel`, `boton-caja`, `boton-salir`, `boton-password`, `globo-alertas`…) se mantienen aunque hayan cambiado de lugar en el DOM.
+
+Archivos: `public/css/estilos.css` (reescrito), `public/{index,app,superadmin}.html` (reestructurados), `public/js/{app,superadmin,comun,reportes-tabla}.js`, `public/img/*` (nuevo). Verificado en navegador: login, inicio, tablero, flujo entrada→extra→cobro (Q165, cambio Q35), estancia en curso, reportes con gráficas, panel del proveedor, las 10 secciones del panel operativo, menú móvil desplegable y ambos temas. Consola limpia.
+
 ## 2026-07-18 · v2.12 — Eliminación forzada del superadmin
 
 **Suite e2e: 242 → 258 pruebas.** Sin cambios de esquema (no requiere migración).

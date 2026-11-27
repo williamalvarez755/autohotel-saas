@@ -261,3 +261,31 @@ function activarMenuMovil() {
     capa.classList.add('abierto');
   });
 }
+
+
+// ============================================================
+// Menú de la cuenta (avatar de la barra superior).
+// Agrupa identidad, cambio de contraseña y cierre de sesión en
+// un solo lugar para descargar la barra. Los botones de dentro
+// conservan sus IDs, así que su lógica no cambia.
+// ============================================================
+function activarMenuUsuario() {
+  const avatar = document.getElementById('avatar-usuario');
+  const panel = document.getElementById('panel-usuario');
+  if (!avatar || !panel || avatar.dataset.menuListo) return;
+  avatar.dataset.menuListo = '1';
+
+  const cerrar = () => panel.classList.add('oculto');
+
+  avatar.addEventListener('click', (e) => {
+    e.stopPropagation();
+    panel.classList.toggle('oculto');
+  });
+  panel.addEventListener('click', (e) => e.stopPropagation());
+  document.addEventListener('click', cerrar);
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') cerrar();
+  });
+  // Cualquier acción del panel lo cierra (la acción sigue su curso)
+  panel.querySelectorAll('button').forEach((b) => b.addEventListener('click', cerrar));
+}

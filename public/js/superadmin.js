@@ -12,11 +12,16 @@ let duenos = [];
 let criterioDuenos = '';
 
 const MODULOS = [
-  { id: 'propietarios', icono: 'usuarios',  texto: 'Propietarios' },
-  { id: 'consultas',    icono: 'lupa',       texto: 'Consultas' },
-  { id: 'limpieza',     icono: 'basura',     texto: 'Limpieza de datos' },
-  { id: 'retencion',    icono: 'reloj',      texto: 'Retención' },
-  { id: 'respaldos',    icono: 'escudo',     texto: 'Respaldos' }
+  { id: 'propietarios', icono: 'usuarios', texto: 'Propietarios',     grupo: 'Clientes',
+    sub: 'Dueños, hoteles y suscripciones' },
+  { id: 'consultas',    icono: 'lupa',     texto: 'Consultas',        grupo: 'Clientes',
+    sub: 'Reportes del sistema completo' },
+  { id: 'respaldos',    icono: 'escudo',   texto: 'Respaldos',        grupo: 'Mantenimiento',
+    sub: 'Copia de seguridad y restauración' },
+  { id: 'limpieza',     icono: 'basura',   texto: 'Limpieza de datos', grupo: 'Mantenimiento',
+    sub: 'Purga de históricos con respaldo previo' },
+  { id: 'retencion',    icono: 'reloj',    texto: 'Retención',        grupo: 'Mantenimiento',
+    sub: 'Cuánto tiempo se conserva cada dato' }
 ];
 
 const CARGADORES_SA = {
@@ -50,15 +55,28 @@ const CARGADORES_SA = {
   document.getElementById('boton-password').addEventListener('click', modalCambiarPassword);
 
   construirNavegacionSA();
+  activarMenuUsuario();
   mostrarSeccionSA('propietarios');
 })();
 
 function construirNavegacionSA() {
   const nav = document.getElementById('navegacion');
-  nav.innerHTML = `<div class="grupo-nav">Proveedor</div>` + MODULOS.map((m) =>
-    `<button class="enlace-nav" data-seccion="${m.id}">
+  const piezas = [`
+    <div class="marca">
+      <span class="marca-logo" aria-hidden="true"></span>
+      <span class="texto-marca">AutoHoteles<span>ByTe</span></span>
+    </div>`];
+  let grupoAnterior = null;
+  MODULOS.forEach((m) => {
+    if (m.grupo !== grupoAnterior) {
+      piezas.push(`<div class="grupo-nav">${m.grupo}</div>`);
+      grupoAnterior = m.grupo;
+    }
+    piezas.push(`<button class="enlace-nav" data-seccion="${m.id}">
        <span class="ico">${icono(m.icono, 18)}</span><span>${m.texto}</span>
-     </button>`).join('');
+     </button>`);
+  });
+  nav.innerHTML = piezas.join('');
   nav.querySelectorAll('[data-seccion]').forEach((boton) => {
     boton.addEventListener('click', () => mostrarSeccionSA(boton.dataset.seccion));
   });
@@ -71,6 +89,11 @@ function mostrarSeccionSA(id) {
   document.getElementById('seccion-' + id).classList.remove('oculto');
   document.querySelectorAll('.enlace-nav').forEach((b) =>
     b.classList.toggle('activo', b.dataset.seccion === id));
+  const ficha = MODULOS.find((m) => m.id === id);
+  if (ficha) {
+    document.getElementById('titulo-seccion').textContent = ficha.texto;
+    document.getElementById('subtitulo-seccion').textContent = ficha.sub || '';
+  }
   CARGADORES_SA[id]();
 }
 

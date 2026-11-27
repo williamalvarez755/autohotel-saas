@@ -49,6 +49,7 @@ function ahoraServidor() {
 
   construirSelectorHotel();
   construirNavegacion();
+  activarMenuUsuario();
 
   document.getElementById('boton-salir').addEventListener('click', async () => {
     await apiPost('/auth/logout');
@@ -121,28 +122,48 @@ function construirSelectorHotel() {
 // Navegación
 // ============================================================
 const SECCIONES = [
-  { id: 'dashboard',    icono: 'inicio',     texto: 'Inicio',       soloDueno: true,  grupo: 'Panel' },
-  { id: 'tablero',      icono: 'cama',       texto: 'Tablero',      soloDueno: false, grupo: 'Operación' },
-  { id: 'estancias',    icono: 'carro',      texto: 'Estancias',    soloDueno: false, grupo: 'Operación' },
-  { id: 'limpieza',     icono: 'limpieza',   texto: 'Limpieza',     soloDueno: false, grupo: 'Operación' },
-  { id: 'reservas',     icono: 'calendario', texto: 'Reservas',     soloDueno: false, grupo: 'Operación' },
-  { id: 'inventario',   icono: 'paquete',    texto: 'Inventario',   soloDueno: false, grupo: 'Gestión' },
-  { id: 'gastos',       icono: 'recibo',     texto: 'Gastos',       soloDueno: false, grupo: 'Gestión' },
-  { id: 'reportes',     icono: 'grafica',    texto: 'Reportes',     soloDueno: true,  grupo: 'Gestión' },
-  { id: 'caja',         icono: 'caja',       texto: 'Cajas',        soloDueno: true,  grupo: 'Gestión' },
-  { id: 'usuarios',     icono: 'usuarios',   texto: 'Usuarios',     soloDueno: true,  grupo: 'Gestión' },
-  { id: 'habitaciones', icono: 'puerta',     texto: 'Habitaciones', soloDueno: true,  grupo: 'Gestión' }
+  // Agrupación por INTENCIÓN del usuario, no por tipo de dato:
+  // qué hago ahora (Recepción), cuánto entra y sale (Dinero) y
+  // cómo está configurado el hotel (Configuración).
+  { id: 'dashboard',    icono: 'inicio',     texto: 'Inicio',            soloDueno: true,  grupo: null,
+    sub: 'Resumen del día' },
+  { id: 'tablero',      icono: 'cama',       texto: 'Tablero',           soloDueno: false, grupo: 'Recepción',
+    sub: 'Estado de las habitaciones en tiempo real' },
+  { id: 'estancias',    icono: 'carro',      texto: 'Estancias',         soloDueno: false, grupo: 'Recepción',
+    sub: 'Clientes dentro del hotel' },
+  { id: 'reservas',     icono: 'calendario', texto: 'Reservas',          soloDueno: false, grupo: 'Recepción',
+    sub: 'Habitaciones apartadas' },
+  { id: 'limpieza',     icono: 'limpieza',   texto: 'Limpieza',          soloDueno: false, grupo: 'Recepción',
+    sub: 'Habitaciones por preparar' },
+  { id: 'gastos',       icono: 'recibo',     texto: 'Gastos',            soloDueno: false, grupo: 'Dinero',
+    sub: 'Retiros de efectivo con su justificación' },
+  { id: 'caja',         icono: 'caja',       texto: 'Historial de caja', soloDueno: true,  grupo: 'Dinero',
+    sub: 'Turnos, arqueos y descuadres' },
+  { id: 'reportes',     icono: 'grafica',    texto: 'Reportes',          soloDueno: true,  grupo: 'Dinero',
+    sub: 'Ingresos y desempeño del hotel' },
+  { id: 'inventario',   icono: 'paquete',    texto: 'Inventario',        soloDueno: false, grupo: 'Configuración',
+    sub: 'Productos, existencias y movimientos' },
+  { id: 'habitaciones', icono: 'puerta',     texto: 'Habitaciones',      soloDueno: true,  grupo: 'Configuración',
+    sub: 'Habitaciones, tarifas y extras' },
+  { id: 'usuarios',     icono: 'usuarios',   texto: 'Trabajadores',      soloDueno: true,  grupo: 'Configuración',
+    sub: 'Personal con acceso al sistema' }
 ];
 
 function construirNavegacion() {
   const nav = document.getElementById('navegacion');
   const visibles = SECCIONES.filter((s) => !s.soloDueno || App.esDueno);
 
-  // Enlaces agrupados con título de sección (Panel / Operación / Gestión)
+  // Marca del producto (logo real, cambia solo según el tema)
+  const piezas = [`
+    <div class="marca">
+      <span class="marca-logo" aria-hidden="true"></span>
+      <span class="texto-marca">AutoHoteles<span>ByTe</span></span>
+    </div>`];
+
+  // Enlaces agrupados por intención (Recepción / Dinero / Configuración)
   let grupoAnterior = null;
-  const piezas = [];
   visibles.forEach((s) => {
-    if (s.grupo !== grupoAnterior) {
+    if (s.grupo && s.grupo !== grupoAnterior) {
       piezas.push(`<div class="grupo-nav">${s.grupo}</div>`);
       grupoAnterior = s.grupo;
     }
@@ -193,6 +214,12 @@ function mostrarSeccion(id) {
   document.querySelectorAll('.enlace-nav').forEach((b) => {
     b.classList.toggle('activo', b.dataset.seccion === id);
   });
+  // La barra superior dice SIEMPRE dónde está el usuario y para qué sirve
+  const ficha = SECCIONES.find((s) => s.id === id);
+  if (ficha) {
+    document.getElementById('titulo-seccion').textContent = ficha.texto;
+    document.getElementById('subtitulo-seccion').textContent = ficha.sub || '';
+  }
   CARGADORES[id]();
 }
 
@@ -354,54 +381,65 @@ async function cargarDashboard() {
   const d = respuesta.data;
 
   const seccion = document.getElementById('seccion-dashboard');
+  const hora = new Date().getHours();
+  const saludo = hora < 12 ? 'Buenos días' : (hora < 19 ? 'Buenas tardes' : 'Buenas noches');
+  const nombreCorto = String(App.sesion.nombre || '').trim().split(/\s+/)[0];
+  const ocupacion = d.habitaciones.ocupada + d.habitaciones.disponible +
+    d.habitaciones.limpieza + d.habitaciones.reservada;
+  const porcentaje = ocupacion ? Math.round((d.habitaciones.ocupada / ocupacion) * 100) : 0;
+
   seccion.innerHTML = `
     <div class="encabezado-seccion">
       <div>
-        <h2>Resumen de hoy</h2>
-        <div class="sub">${formatoFecha(d.fecha)} · datos del hotel seleccionado</div>
+        <h2>${saludo}, ${escapar(nombreCorto)}</h2>
+        <div class="sub">${formatoFecha(d.fecha)}</div>
       </div>
     </div>
 
     <div class="malla-resumen">
       <div class="tarjeta-resumen dorada">
         <div class="icono-chip">${icono('dinero', 20)}</div>
-        <div class="titulo">Ingresos del día</div>
+        <div class="titulo">Ingresos de hoy</div>
         <div class="valor monto">${formatoQ(d.ingresos_dia.total)}</div>
-        <div class="extra">Habitaciones ${formatoQ(d.ingresos_dia.habitaciones)} · Pedidos ${formatoQ(d.ingresos_dia.pedidos)}</div>
-      </div>
-      <div class="tarjeta-resumen">
-        <div class="icono-chip">${icono('carro', 20)}</div>
-        <div class="titulo">Clientes del día</div>
-        <div class="valor">${d.clientes_dia}</div>
-        <div class="extra">Estancias registradas hoy</div>
+        <div class="extra">Habitaciones ${formatoQ(d.ingresos_dia.habitaciones)} · Consumos ${formatoQ(d.ingresos_dia.pedidos)}</div>
       </div>
       <div class="tarjeta-resumen">
         <div class="icono-chip">${icono('cama', 20)}</div>
-        <div class="titulo">Ocupación actual</div>
-        <div class="valor">${d.habitaciones.ocupada} <span class="suave" style="font-size:15px">ocupadas</span></div>
-        <div class="extra">${d.habitaciones.disponible} disponibles · ${d.habitaciones.limpieza} en limpieza · ${d.habitaciones.reservada} reservadas</div>
+        <div class="titulo">Ocupación</div>
+        <div class="valor">${porcentaje}<span class="suave" style="font-size:17px">%</span></div>
+        <div class="extra">${d.habitaciones.ocupada} ocupadas · ${d.habitaciones.disponible} libres · ${d.habitaciones.limpieza} en limpieza</div>
+      </div>
+      <div class="tarjeta-resumen">
+        <div class="icono-chip">${icono('carro', 20)}</div>
+        <div class="titulo">Clientes de hoy</div>
+        <div class="valor">${d.clientes_dia}</div>
+        <div class="extra">Entradas registradas en el día</div>
       </div>
       <div class="tarjeta-resumen">
         <div class="icono-chip">${d.alertas.total ? icono('alerta', 20) : icono('check', 20)}</div>
-        <div class="titulo">Alertas activas</div>
+        <div class="titulo">Pendientes</div>
         <div class="valor" style="color:${d.alertas.total ? 'var(--rojo)' : 'var(--verde)'}">${d.alertas.total}</div>
-        <div class="extra">${d.alertas.tiempo_excedido.length} tiempo excedido · ${d.alertas.limpieza_pendiente.length} limpieza · ${d.alertas.bajo_stock.length} bajo stock</div>
+        <div class="extra">${d.alertas.tiempo_excedido.length} con tiempo excedido · ${d.alertas.limpieza_pendiente.length} por limpiar · ${d.alertas.bajo_stock.length} con poco stock</div>
       </div>
     </div>
 
-    <div class="panel">
-      <h3>Accesos rápidos</h3>
-      <div class="malla-accesos">
-        <button class="acceso-rapido" data-ir="tablero"><span class="ico">${icono('cama', 19)}</span>Tablero</button>
-        <button class="acceso-rapido" data-ir="reportes"><span class="ico">${icono('grafica', 19)}</span>Ver reportes</button>
-        <button class="acceso-rapido" data-ir="inventario"><span class="ico">${icono('paquete', 19)}</span>Inventario</button>
-        <button class="acceso-rapido" data-ir="usuarios"><span class="ico">${icono('usuarios', 19)}</span>Usuarios</button>
+    <div class="malla-2col">
+      <div class="panel">
+        <h3>¿Qué quiere hacer?</h3>
+        <div class="malla-accesos">
+          <button class="acceso-rapido" data-ir="tablero"><span class="ico">${icono('cama', 19)}</span>Registrar entrada</button>
+          <button class="acceso-rapido" data-ir="estancias"><span class="ico">${icono('carro', 19)}</span>Ver estancias</button>
+          <button class="acceso-rapido" data-ir="gastos"><span class="ico">${icono('recibo', 19)}</span>Registrar gasto</button>
+          <button class="acceso-rapido" data-ir="reportes"><span class="ico">${icono('grafica', 19)}</span>Ver reportes</button>
+          <button class="acceso-rapido" data-ir="inventario"><span class="ico">${icono('paquete', 19)}</span>Inventario</button>
+          <button class="acceso-rapido" data-ir="habitaciones"><span class="ico">${icono('puerta', 19)}</span>Precios y tarifas</button>
+        </div>
       </div>
-    </div>
 
-    <div class="panel">
-      <h3>Alertas</h3>
-      <div id="dashboard-alertas">${htmlListaAlertas(d.alertas)}</div>
+      <div class="panel">
+        <h3>Requiere su atención</h3>
+        <div id="dashboard-alertas">${htmlListaAlertas(d.alertas)}</div>
+      </div>
     </div>`;
 
   seccion.querySelectorAll('[data-ir]').forEach((boton) => {

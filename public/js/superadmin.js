@@ -94,6 +94,9 @@ function mostrarSeccionSA(id) {
     document.getElementById('titulo-seccion').textContent = ficha.texto;
     document.getElementById('subtitulo-seccion').textContent = ficha.sub || '';
   }
+  // Al cambiar de sección se vuelve arriba: si no, la nueva
+  // pantalla aparece a media altura y parece vacía.
+  window.scrollTo({ top: 0, behavior: 'auto' });
   CARGADORES_SA[id]();
 }
 

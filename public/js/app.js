@@ -220,6 +220,9 @@ function mostrarSeccion(id) {
     document.getElementById('titulo-seccion').textContent = ficha.texto;
     document.getElementById('subtitulo-seccion').textContent = ficha.sub || '';
   }
+  // Al cambiar de sección se vuelve arriba: si no, la nueva
+  // pantalla aparece a media altura y parece vacía.
+  window.scrollTo({ top: 0, behavior: 'auto' });
   CARGADORES[id]();
 }
 
@@ -285,6 +288,14 @@ async function cargarTablero() {
   dibujarTablero();
 }
 
+/** Cómo se presenta cada estado: texto legible e icono propio. */
+const FICHA_ESTADO = {
+  disponible: { texto: 'Disponible', icono: 'cama' },
+  ocupada:    { texto: 'Ocupada',    icono: 'carro' },
+  limpieza:   { texto: 'En limpieza', icono: 'limpieza' },
+  reservada:  { texto: 'Reservada',  icono: 'calendario' }
+};
+
 function dibujarTablero() {
   const malla = document.getElementById('malla-habitaciones');
   if (!malla) return;
@@ -342,14 +353,20 @@ function dibujarTablero() {
       accion = 'Gestionar reserva';
     }
 
+    const ficha = FICHA_ESTADO[h.estado] || { texto: h.estado, icono: 'puerta' };
     return `
       <div class="tarjeta-habitacion ${h.estado} ${excedida ? 'excedida' : ''}" data-habitacion="${h.id}">
         <div class="cabecera-hab">
-          <span class="nombre-hab">${escapar(h.nombre)}</span>
-          <span class="insignia-estado">${h.estado}</span>
+          <div class="id-hab">
+            <span class="nombre-hab">${escapar(h.nombre)}</span>
+            <span class="insignia-estado">
+              <span class="punto-estado"></span>${excedida ? 'Tiempo excedido' : ficha.texto}
+            </span>
+          </div>
+          <span class="icono-hab">${icono(ficha.icono, 26)}</span>
         </div>
         <div class="cuerpo-hab">${cuerpo}</div>
-        <div class="accion-hab"><span>${accion}</span>${icono('flecha', 14)}</div>
+        <div class="accion-hab"><span>${accion}</span>${icono('flecha', 15)}</div>
       </div>`;
   }).join('');
 

@@ -4,6 +4,20 @@ Registro de cambios mayores del sistema. Cada entrada documenta QUÉ cambió, PO
 
 ---
 
+## 2026-11-27 · v3.1 — Pulido de componentes
+
+Refinamiento visual sobre el rediseño, sin tocar funcionalidad (258/258 pruebas siguen pasando).
+
+- **Tarjetas de habitación**: el número pasa a 21px y manda en la jerarquía; el estado se lee por cuatro señales a la vez (color, punto, texto legible — "Disponible" en vez de "disponible" — e icono propio de cada estado, tenue en la esquina). El color ya no es un bloque plano: vive en un **halo difuminado** que se intensifica al pasar el cursor, más un filo superior degradado. El pie es un llamado a la acción con el color del estado y una flecha que se desplaza. Las que exceden el tiempo laten suavemente. Contador a 25px y barra de progreso con degradado.
+- **Botones**: forma de píldora (coherente con etiquetas y chips), más aire horizontal, sombra de color solo en el primario y realce al pasar el cursor. Los iconos de la barra superior pasan a circulares con respuesta al pulsar.
+- **Indicadores del inicio**: halo de color propio (ámbar en ingresos), cifra a 29px y elevación al pasar el cursor.
+- **Paneles**: el título ahora se separa del contenido con una línea sutil.
+- **Accesos rápidos**: flecha que aparece al pasar el cursor.
+- **Tablas**: celdas con más aire (13px), encabezado con fondo tenue y esquinas redondeadas.
+- **UX**: al cambiar de sección la vista vuelve arriba — antes la pantalla nueva aparecía a media altura y parecía vacía.
+
+Archivos: `public/css/estilos.css`, `public/js/{app,superadmin}.js`.
+
 ## 2026-11-27 · v3.0 — Rediseño completo de la interfaz ("Cristal") + identidad AutoHoteles ByTe
 
 Reconstrucción total de la capa visual a pedido del usuario: no un ajuste de colores, sino **otra estructura, otra distribución de módulos y otra experiencia**. Cero cambios de backend: las 258 pruebas e2e siguen pasando sin tocar una línea de servidor.

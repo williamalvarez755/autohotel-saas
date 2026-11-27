@@ -14,6 +14,7 @@ Refinamiento visual sobre el rediseño, sin tocar funcionalidad (258/258 pruebas
 - **Paneles**: el título ahora se separa del contenido con una línea sutil.
 - **Accesos rápidos**: flecha que aparece al pasar el cursor.
 - **Tablas**: celdas con más aire (13px), encabezado con fondo tenue y esquinas redondeadas.
+- **Modo claro sin sombras** (corrección pedida por el usuario): las sombras ensuciaban sobre fondo claro, así que en ese tema `--sombra-1/2/3` valen `none` y la separación la dan el borde (un punto más marcado) y el propio vidrio. Solo lo que flota de verdad —modales, menú de cuenta, avisos y la tarjeta del login— conserva profundidad, mediante un token nuevo `--sombra-flotante` muy sutil. Los halos de color de las tarjetas también se atenúan en claro, donde se notaban como manchas. El tema oscuro queda igual.
 - **UX**: al cambiar de sección la vista vuelve arriba — antes la pantalla nueva aparecía a media altura y parecía vacía.
 
 Archivos: `public/css/estilos.css`, `public/js/{app,superadmin}.js`.

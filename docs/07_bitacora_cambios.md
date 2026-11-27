@@ -4,6 +4,20 @@ Registro de cambios mayores del sistema. Cada entrada documenta QUÉ cambió, PO
 
 ---
 
+## 2026-11-27 · v4.0 — Soporte de PostgreSQL / Supabase (migración urgente)
+
+**Suite e2e: 258 → 259 pruebas, pasando en los DOS motores.** El sistema puede correr con MySQL (como hasta ahora) o con PostgreSQL/Supabase, eligiendo con la variable `DB_MOTOR`. Volver atrás es cambiar esa variable: no hay un punto de no retorno.
+
+- **Capa de traducción** (`db/pool-postgres.js`): expone la misma interfaz que `mysql2` y convierte al vuelo placeholders (`?` → `$n`, respetando los `?` dentro de textos), backticks, `IN (?)` con listas, `VALUES ?` por lotes, `insertId` (vía `RETURNING id`), `affectedRows`, y las funciones que cada motor escribe distinto (`DATE`, `DATE_FORMAT`, `YEAR`, `DATE_SUB/ADD`, `UNIX_TIMESTAMP`, `DATABASE`, `INSERT IGNORE`, `FOREIGN_KEY_CHECKS`). Se eligió traducir y no reescribir las 237 consultas para no arriesgar la lógica de dinero.
+- **Esquema generado, no transcrito** (`db/traducir-a-postgres.js` → `db/schema.postgres.sql`): convierte tipos (`AUTO_INCREMENT` → identidad, `ENUM` → `VARCHAR` + `CHECK`, `DATETIME` → `TIMESTAMP(0)`, `DECIMAL` → `NUMERIC`), separa los `KEY` en `CREATE INDEX` y añade `CASCADE` a los `DROP`. Si cambia el esquema de MySQL se regenera, así nunca queda atrasado.
+- **Importador** `npm run db:importar:pg -- --confirmar`: aplica el esquema, traduce el seed (incluida la variable `@ahora` de MySQL) y **ajusta las secuencias** de identidad.
+- **Sesiones**: con PostgreSQL se usa `connect-pg-simple` sobre el mismo pool. Los dos puntos que consultan la tabla de sesiones (limpieza y respaldos) usan la columna correcta según el motor.
+- **Cambios portables en el código**: cinco `GROUP BY` del catálogo de consultas ahora incluyen las columnas no agregadas (PostgreSQL es estricto; MySQL lo acepta igual).
+- **Corrección de fondo**: al restaurar un respaldo en PostgreSQL se reajustan las secuencias; sin eso el primer registro nuevo chocaba con una clave duplicada. Cubierto con una prueba nueva.
+- **Migración de los datos reales** sin herramientas externas: descargar el respaldo completo desde el módulo Respaldos con MySQL, apuntar a Supabase y restaurarlo allí.
+
+Guía completa en `docs/09_migracion_supabase.md`. Archivos: `db/{pool,pool-postgres,traducir-a-postgres,importar-postgres}.js`, `config/config.js`, `server.js`, `services/{limpieza,respaldos,consultas}Service.js`, `test/e2e.js`, `package.json`. Verificado contra PostgreSQL 16 en Docker y contra MySQL local: 259/259 en ambos.
+
 ## 2026-11-27 · v3.1 — Pulido de componentes
 
 Refinamiento visual sobre el rediseño, sin tocar funcionalidad (258/258 pruebas siguen pasando).

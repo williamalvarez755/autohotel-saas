@@ -30,8 +30,12 @@ const config = {
   esProduccion: process.env.NODE_ENV === 'production',
 
   bd: {
+    // Motor de base de datos: 'mysql' (por defecto, instalación
+    // actual) o 'postgres' (Supabase y cualquier PostgreSQL).
+    // El resto del sistema no cambia: db/pool.js adapta el motor.
+    motor: (process.env.DB_MOTOR || 'mysql').toLowerCase(),
     host: process.env.DB_HOST || '127.0.0.1',
-    puerto: entero(process.env.DB_PORT, 3306),
+    puerto: entero(process.env.DB_PORT, process.env.DB_MOTOR === 'postgres' ? 5432 : 3306),
     usuario: process.env.DB_USER || 'root',
     password: process.env.DB_PASSWORD || '',
     nombre: process.env.DB_NAME || 'autohotel_saas',

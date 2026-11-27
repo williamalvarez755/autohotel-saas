@@ -87,7 +87,7 @@ const CATALOGO = {
                    SUM(CASE WHEN c.metodo = 'transferencia' THEN c.monto_total ELSE 0 END) AS transferencia
               FROM cobros c JOIN hoteles ht ON ht.id = c.hotel_id
              WHERE c.fecha BETWEEN ? AND ?${h.sql}
-             GROUP BY DATE(c.fecha), c.hotel_id ORDER BY dia DESC LIMIT ${LIMITE}`,
+             GROUP BY DATE(c.fecha), c.hotel_id, ht.nombre ORDER BY dia DESC LIMIT ${LIMITE}`,
       params: [desde, hasta, ...h.params]
     };
   },
@@ -99,7 +99,7 @@ const CATALOGO = {
                    COUNT(*) AS cobros, SUM(c.monto_total) AS total
               FROM cobros c JOIN hoteles ht ON ht.id = c.hotel_id
              WHERE c.fecha BETWEEN ? AND ?${h.sql}
-             GROUP BY DATE_FORMAT(c.fecha, '%Y-%m'), c.hotel_id ORDER BY mes DESC LIMIT ${LIMITE}`,
+             GROUP BY DATE_FORMAT(c.fecha, '%Y-%m'), c.hotel_id, ht.nombre ORDER BY mes DESC LIMIT ${LIMITE}`,
       params: [desde, hasta, ...h.params]
     };
   },
@@ -111,7 +111,7 @@ const CATALOGO = {
                    COUNT(*) AS cobros, SUM(c.monto_total) AS total
               FROM cobros c JOIN hoteles ht ON ht.id = c.hotel_id
              WHERE c.fecha BETWEEN ? AND ?${h.sql}
-             GROUP BY YEAR(c.fecha), c.hotel_id ORDER BY anio DESC LIMIT ${LIMITE}`,
+             GROUP BY YEAR(c.fecha), c.hotel_id, ht.nombre ORDER BY anio DESC LIMIT ${LIMITE}`,
       params: [desde, hasta, ...h.params]
     };
   },
@@ -123,7 +123,7 @@ const CATALOGO = {
                    COUNT(*) AS cobros, SUM(c.monto_total) AS total
               FROM cobros c JOIN hoteles ht ON ht.id = c.hotel_id
              WHERE c.fecha BETWEEN ? AND ?${h.sql}
-             GROUP BY c.hotel_id, c.metodo ORDER BY hotel, c.metodo LIMIT ${LIMITE}`,
+             GROUP BY c.hotel_id, ht.nombre, c.metodo ORDER BY hotel, c.metodo LIMIT ${LIMITE}`,
       params: [desde, hasta, ...h.params]
     };
   },
@@ -165,7 +165,7 @@ const CATALOGO = {
               JOIN productos pr ON pr.id = pe.producto_id
               JOIN hoteles ht ON ht.id = pe.hotel_id
              WHERE pe.fecha BETWEEN ? AND ?${h.sql}
-             GROUP BY pe.hotel_id, pe.producto_id
+             GROUP BY pe.hotel_id, pe.producto_id, ht.nombre, pr.nombre
              ORDER BY unidades DESC LIMIT ${LIMITE}`,
       params: [desde, hasta, ...h.params]
     };

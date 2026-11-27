@@ -14,7 +14,12 @@
 
 const fs = require('fs');
 const path = require('path');
-const { pool, conTransaccion } = require('../db/pool');
+const { pool, conTransaccion, esPostgres } = require('../db/pool');
+
+// La tabla de sesiones la gestiona el almacén de sesiones, y su
+// forma depende del motor: MySQL guarda `expires` en segundos y
+// PostgreSQL (connect-pg-simple) guarda `expire` como fecha.
+const SESIONES_VENCIDAS = esPostgres ? 'expire < NOW()' : 'expires < UNIX_TIMESTAMP()';
 const { ErrorNegocio } = require('../middleware/errores');
 const { ahoraGT, hoyGT } = require('../utils/fechas');
 const auditoriaService = require('./auditoriaService');
@@ -136,12 +141,12 @@ const TIPOS = {
     mesesDefecto: 1,
     conteo: async (cx) => {
       const [[s]] = await cx.query(
-        `SELECT COUNT(*) AS n FROM sesiones WHERE expires < UNIX_TIMESTAMP()`);
+        `SELECT COUNT(*) AS n FROM sesiones WHERE ${SESIONES_VENCIDAS}`);
       return s.n;
     },
     respaldo: async () => [], // una sesión expirada no tiene valor de respaldo
     eliminar: async (cx) => {
-      const [r] = await cx.query(`DELETE FROM sesiones WHERE expires < UNIX_TIMESTAMP()`);
+      const [r] = await cx.query(`DELETE FROM sesiones WHERE ${SESIONES_VENCIDAS}`);
       return r.affectedRows;
     }
   }

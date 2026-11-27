@@ -7,7 +7,9 @@
     "start": "node server.js",
     "dev": "node --watch server.js",
     "test": "node test/e2e.js",
-    "db:importar": "node db/importar.js"
+    "db:importar": "node db/importar.js",
+    "db:importar:pg": "node db/importar-postgres.js",
+    "db:traducir:pg": "node db/traducir-a-postgres.js"
   },
   "engines": {
     "node": ">=18"
@@ -16,10 +18,12 @@
   "private": true,
   "dependencies": {
     "bcrypt": "^6.0.0",
+    "connect-pg-simple": "^10.0.0",
     "dotenv": "^16.4.5",
     "express": "^4.21.2",
     "express-mysql-session": "^3.0.3",
     "express-session": "^1.18.1",
-    "mysql2": "^3.11.5"
+    "mysql2": "^3.11.5",
+    "pg": "^8.23.1"
   }
 }

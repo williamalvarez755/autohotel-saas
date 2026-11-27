@@ -63,19 +63,29 @@ const RUTA_RESTAURAR = '/api/superadmin/respaldo/restaurar';
 const parserJson = express.json({ limit: '100kb' });
 app.use((req, res, next) => (req.path === RUTA_RESTAURAR ? next() : parserJson(req, res, next)));
 
-// ---------------- Sesiones almacenadas en MySQL ----------------
-// Reutiliza el pool de la aplicación: menos conexiones abiertas y el
-// pool se recupera solo de conexiones muertas (reinicios de MySQL).
-const almacenSesiones = new MySQLStore(
-  {
-    createDatabaseTable: true,
-    schema: {
+// ---------------- Sesiones almacenadas en la base de datos -------
+// Con MySQL se reutiliza el pool de la aplicación (menos conexiones
+// y recuperación automática). Con PostgreSQL (Supabase) se usa
+// connect-pg-simple sobre el mismo pool interno: la tabla `sesiones`
+// la crea el propio almacén si no existe.
+const { esPostgres } = require('./db/pool');
+
+const almacenSesiones = esPostgres
+  ? new (require('connect-pg-simple')(session))({
+      pool: pool.interno,
       tableName: 'sesiones',
-      columnNames: { session_id: 'session_id', expires: 'expires', data: 'data' }
-    }
-  },
-  pool
-);
+      createTableIfMissing: true
+    })
+  : new MySQLStore(
+      {
+        createDatabaseTable: true,
+        schema: {
+          tableName: 'sesiones',
+          columnNames: { session_id: 'session_id', expires: 'expires', data: 'data' }
+        }
+      },
+      pool
+    );
 
 app.use(
   session({

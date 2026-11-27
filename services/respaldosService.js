@@ -22,7 +22,12 @@
 
 const fs = require('fs');
 const path = require('path');
-const { pool, conTransaccion } = require('../db/pool');
+const { pool, conTransaccion, esPostgres } = require('../db/pool');
+
+// La tabla de sesiones la gestiona el almacén de sesiones y su
+// columna de identificador cambia según el motor (MySQL:
+// session_id · PostgreSQL/connect-pg-simple: sid).
+const COLUMNA_SESION = esPostgres ? 'sid' : 'session_id';
 const { ErrorNegocio } = require('../middleware/errores');
 const { ahoraGT, hoyGT } = require('../utils/fechas');
 const auditoriaService = require('./auditoriaService');
@@ -197,9 +202,21 @@ async function restaurar(usuario, req, datos, confirmacion) {
         }
         detalle[tabla] = filas.length;
       }
+      // PostgreSQL: las secuencias de identidad no avanzan cuando se
+      // insertan ids explícitos. Sin este ajuste, el primer registro
+      // nuevo después de restaurar chocaría con una clave duplicada.
+      if (esPostgres) {
+        for (const tabla of TABLAS_RESPALDO) {
+          await cx.query(
+            `SELECT setval(pg_get_serial_sequence('${tabla}', 'id'),
+                           COALESCE((SELECT MAX(id) FROM ${tabla}), 1), true)`
+          );
+        }
+      }
+
       // Las sesiones viejas podrían apuntar a ids que ahora son OTRO
       // usuario: se invalidan todas menos la del superadmin actual.
-      await cx.query('DELETE FROM sesiones WHERE session_id <> ?', [sesionActual]);
+      await cx.query(`DELETE FROM sesiones WHERE ${COLUMNA_SESION} <> ?`, [sesionActual]);
       return detalle;
     } finally {
       // Pase lo que pase, la conexión vuelve al pool con los checks activos

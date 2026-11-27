@@ -9,7 +9,11 @@
 const mysql = require('mysql2/promise');
 const config = require('../config/config');
 
-const pool = mysql.createPool({
+const esPostgres = config.bd.motor === 'postgres';
+
+const pool = esPostgres
+  ? require('./pool-postgres').crearPool(config.bd)
+  : mysql.createPool({
   host: config.bd.host,
   port: config.bd.puerto,
   user: config.bd.usuario,
@@ -25,7 +29,7 @@ const pool = mysql.createPool({
   ssl: config.bd.ssl
     ? { rejectUnauthorized: true, ...(config.bd.sslCa ? { ca: config.bd.sslCa } : {}) }
     : undefined
-});
+  });
 
 /**
  * Ejecuta una función dentro de una transacción.
@@ -58,4 +62,4 @@ async function verificarConexion() {
   conexion.release();
 }
 
-module.exports = { pool, conTransaccion, verificarConexion };
+module.exports = { pool, conTransaccion, verificarConexion, esPostgres };

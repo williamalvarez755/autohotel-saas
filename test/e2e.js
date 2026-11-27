@@ -16,7 +16,10 @@
 // ============================================================
 
 require('dotenv').config();
-const mysql = require('mysql2/promise');
+// Las comprobaciones contra la base usan el MISMO pool que la
+// aplicación, así la suite sirve igual con MySQL o con PostgreSQL
+// (el adaptador traduce las consultas).
+const { pool: bd } = require('../db/pool');
 
 const BASE = `http://localhost:${process.env.PORT || 3000}/api`;
 const galletas = {}; // usuario -> cookie de sesión
@@ -61,15 +64,6 @@ function tarifaDe(tablero, habitacionId, horas) {
 }
 
 async function principal() {
-  const bd = await mysql.createConnection({
-    host: process.env.DB_HOST,
-    port: Number(process.env.DB_PORT || 3306),
-    user: process.env.DB_USER,
-    password: process.env.DB_PASSWORD,
-    database: process.env.DB_NAME,
-    dateStrings: true
-  });
-
   console.log('\n=== A. Autenticación y roles ===');
   const admin = await ingresar('admin', 'admin123');
   probar('Login superadmin redirige a /superadmin', admin.success && admin.data.redirect === '/superadmin');
@@ -1146,6 +1140,12 @@ async function principal() {
   probar('Los conteos restaurados cuadran con el respaldo',
     Number(usuariosBD[0].n) === respaldoSA.tablas.usuarios.length
     && Number(estanciasBD[0].n) === respaldoSA.tablas.estancias.length);
+
+  // Tras restaurar se debe poder seguir creando registros (en
+  // PostgreSQL esto falla si las secuencias no se reajustan).
+  const altaTrasRestaurar = await llamar('admin', 'POST', '/superadmin/duenos',
+    { nombre: 'Alta Post Restauracion', usuario: 'e2e.postrestore', password: 'post123' });
+  probar('Se pueden crear registros nuevos después de restaurar', altaTrasRestaurar.success);
 
   const sesionAdminS = await llamar('admin', 'GET', '/auth/sesion');
   probar('La sesión del superadmin sobrevive a la restauración', sesionAdminS.success);

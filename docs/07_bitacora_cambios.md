@@ -4,6 +4,17 @@ Registro de cambios mayores del sistema. Cada entrada documenta QUÉ cambió, PO
 
 ---
 
+## 2026-11-27 · v3.2 — Tarjetas de habitación grandes y tipografía propia
+
+Iteración de diseño hecha con el usuario: se montó una página de experimento con tres variantes de tarjeta y eligió la de **bloque de color**.
+
+- **Tipografía Rubik**, vendorizada en `public/fonts/` (la CSP no permite fuentes de terceros). Cinco pesos del subconjunto latino, 34 KB cada uno. Se evaluó Nunito —más redondeada— pero Rubik es más compacta y de cifras más claras, que es lo que pide un panel lleno de montos y tablas.
+- **Tarjetas de habitación rediseñadas**: más grandes (de 258 a 326 px de ancho mínimo, 232 px de alto) y rematadas por un **bloque de color sólido** con el número de la habitación dentro, en grande (29 px). El estado se lee a distancia por el color del bloque y de cerca por su texto e icono. En el tema oscuro el texto del bloque se oscurece, porque los colores de estado son claros y el blanco no contrastaría.
+- El cuerpo queda limpio sobre el cuadro claro, el contador sube a 30 px, la barra de progreso toma el color del estado y el pie es la acción en ese mismo color, con la flecha que se desplaza al pasar el cursor. Las habitaciones con tiempo excedido laten suavemente en el bloque.
+- Se retiraron el halo difuminado y el filo superior del diseño anterior: con el bloque de color ya no hacían falta.
+
+Archivos: `public/css/estilos.css`, `public/js/app.js`, `public/fonts/rubik-*.woff2`. Verificado en los dos temas y con las tarjetas operando (entrada y estancia). 259/259 pruebas.
+
 ## 2026-11-27 · v4.0 — Soporte de PostgreSQL / Supabase (migración urgente)
 
 **Suite e2e: 258 → 259 pruebas, pasando en los DOS motores.** El sistema puede correr con MySQL (como hasta ahora) o con PostgreSQL/Supabase, eligiendo con la variable `DB_MOTOR`. Volver atrás es cambiar esa variable: no hay un punto de no retorno.

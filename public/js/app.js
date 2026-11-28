@@ -357,13 +357,10 @@ function dibujarTablero() {
     return `
       <div class="tarjeta-habitacion ${h.estado} ${excedida ? 'excedida' : ''}" data-habitacion="${h.id}">
         <div class="cabecera-hab">
-          <div class="id-hab">
-            <span class="nombre-hab">${escapar(h.nombre)}</span>
-            <span class="insignia-estado">
-              <span class="punto-estado"></span>${excedida ? 'Tiempo excedido' : ficha.texto}
-            </span>
-          </div>
-          <span class="icono-hab">${icono(ficha.icono, 26)}</span>
+          <span class="nombre-hab">${escapar(h.nombre)}</span>
+          <span class="insignia-estado">
+            ${icono(ficha.icono, 14)}${excedida ? 'Excedida' : ficha.texto}
+          </span>
         </div>
         <div class="cuerpo-hab">${cuerpo}</div>
         <div class="accion-hab"><span>${accion}</span>${icono('flecha', 15)}</div>

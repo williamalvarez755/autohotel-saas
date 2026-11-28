@@ -129,15 +129,15 @@
   --sombra-3: 0 28px 70px -22px rgba(3, 7, 18, 0.85);
   --anillo-foco: 0 0 0 3px rgba(46, 107, 230, 0.32);
   --sombra-flotante: var(--sombra-3);
-  /* Mitad de color de la ficha: tono sólido con cuerpo */
-  --bloque-verde: #2E6F51;
-  --bloque-verde-texto: #DCF6E8;
-  --bloque-rojo: #7E3D35;
-  --bloque-rojo-texto: #FBDDD8;
-  --bloque-ambar: #74571F;
-  --bloque-ambar-texto: #FBEAC6;
-  --bloque-morado: #4A4288;
-  --bloque-morado-texto: #E3DFFA;
+  /* Mitad de color de la ficha: tonos vivos, texto negro */
+  --bloque-verde: #7FC96B;          /* verde pasto */
+  --bloque-verde-texto: #10190F;
+  --bloque-rojo: #F0877C;
+  --bloque-rojo-texto: #1F0D0B;
+  --bloque-ambar: #F2C357;
+  --bloque-ambar-texto: #1E1706;
+  --bloque-morado: #AFA2F2;
+  --bloque-morado-texto: #130F26;
   /* Mitad lisa de la ficha (la "blanca") */
   --ficha-base: #141C2C;
   --lateral-ancho: 246px;
@@ -181,15 +181,15 @@ html[data-tema="claro"] {
 
   /* En claro NO se usan sombras: ensucian sobre fondo claro. La
      separación la da el borde (más marcado) y el propio vidrio. */
-  /* Mitad de color de la ficha: pastel con cuerpo, no lavado */
-  --bloque-verde: #A6E4C3;
-  --bloque-verde-texto: #0F4A33;
-  --bloque-rojo: #F8B8B1;
-  --bloque-rojo-texto: #7B2A22;
-  --bloque-ambar: #F7DCA2;
-  --bloque-ambar-texto: #6B470D;
-  --bloque-morado: #C8C1F1;
-  --bloque-morado-texto: #332B6B;
+  /* Mitad de color de la ficha: tonos vivos, texto negro */
+  --bloque-verde: #7FC96B;          /* verde pasto */
+  --bloque-verde-texto: #10190F;
+  --bloque-rojo: #F0877C;
+  --bloque-rojo-texto: #1F0D0B;
+  --bloque-ambar: #F2C357;
+  --bloque-ambar-texto: #1E1706;
+  --bloque-morado: #AFA2F2;
+  --bloque-morado-texto: #130F26;
   /* Mitad lisa de la ficha */
   --ficha-base: #FFFFFF;
 

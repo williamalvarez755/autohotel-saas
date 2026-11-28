@@ -129,15 +129,17 @@
   --sombra-3: 0 28px 70px -22px rgba(3, 7, 18, 0.85);
   --anillo-foco: 0 0 0 3px rgba(46, 107, 230, 0.32);
   --sombra-flotante: var(--sombra-3);
-  /* Bloques de estado: color plano, sin transparencias */
-  --bloque-verde: #1E4435;
-  --bloque-verde-texto: #8FE0B8;
-  --bloque-rojo: #4A2823;
-  --bloque-rojo-texto: #F5ABA4;
-  --bloque-ambar: #46381C;
-  --bloque-ambar-texto: #F0CE8E;
-  --bloque-morado: #322C54;
-  --bloque-morado-texto: #BDB7F2;
+  /* Mitad de color de la ficha: tono sólido con cuerpo */
+  --bloque-verde: #2E6F51;
+  --bloque-verde-texto: #DCF6E8;
+  --bloque-rojo: #7E3D35;
+  --bloque-rojo-texto: #FBDDD8;
+  --bloque-ambar: #74571F;
+  --bloque-ambar-texto: #FBEAC6;
+  --bloque-morado: #4A4288;
+  --bloque-morado-texto: #E3DFFA;
+  /* Mitad lisa de la ficha (la "blanca") */
+  --ficha-base: #141C2C;
   --lateral-ancho: 246px;
 }
 
@@ -179,15 +181,17 @@ html[data-tema="claro"] {
 
   /* En claro NO se usan sombras: ensucian sobre fondo claro. La
      separación la da el borde (más marcado) y el propio vidrio. */
-  /* Bloques de estado en claro: tonos pastel planos */
-  --bloque-verde: #D4F2E1;
-  --bloque-verde-texto: #16573C;
-  --bloque-rojo: #FBDCD8;
-  --bloque-rojo-texto: #8E3027;
-  --bloque-ambar: #FAEBC9;
-  --bloque-ambar-texto: #78520F;
-  --bloque-morado: #E7E3FA;
-  --bloque-morado-texto: #3E3779;
+  /* Mitad de color de la ficha: pastel con cuerpo, no lavado */
+  --bloque-verde: #A6E4C3;
+  --bloque-verde-texto: #0F4A33;
+  --bloque-rojo: #F8B8B1;
+  --bloque-rojo-texto: #7B2A22;
+  --bloque-ambar: #F7DCA2;
+  --bloque-ambar-texto: #6B470D;
+  --bloque-morado: #C8C1F1;
+  --bloque-morado-texto: #332B6B;
+  /* Mitad lisa de la ficha */
+  --ficha-base: #FFFFFF;
 
   --sombra-1: none;
   --sombra-2: none;
@@ -1071,20 +1075,24 @@ html[data-tema="claro"] .filtro-estado.activo .fe-numero { color: #ffffff; }
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 11px;
   text-align: left;
   font-family: inherit;
-  background: var(--vidrio);
-  backdrop-filter: blur(var(--desenfoque)) saturate(130%);
-  -webkit-backdrop-filter: blur(var(--desenfoque)) saturate(130%);
+  /* La mitad de arriba lleva el color del estado; la de abajo es
+     lisa. Son dos bloques planos, sin mezclas ni transparencias. */
+  background: var(--bloque);
   border: 1px solid var(--borde);
   border-radius: 18px;
-  padding: 14px;
+  overflow: hidden;
+  padding: 0;
+  min-height: 178px;
   cursor: pointer;
   box-shadow: none;
   transition: border-color 0.16s, transform 0.16s;
   --color-estado: var(--texto-suave);
+  --bloque: var(--gris-tinta);
+  --bloque-texto: var(--texto);
 }
+
 .tarjeta-habitacion.disponible {
   --color-estado: var(--verde);
   --bloque: var(--bloque-verde);
@@ -1106,7 +1114,7 @@ html[data-tema="claro"] .filtro-estado.activo .fe-numero { color: #ffffff; }
   --bloque-texto: var(--bloque-morado-texto);
 }
 .tarjeta-habitacion:hover { transform: translateY(-3px); border-color: var(--color-estado); }
-.tarjeta-habitacion.elegida { border-color: var(--color-estado); border-width: 2px; padding: 13px; }
+.tarjeta-habitacion.elegida { border-color: var(--color-estado); border-width: 2px; }
 .tarjeta-habitacion.vacia { opacity: 0.55; }
 
 .ficha-cabecera {
@@ -1114,47 +1122,56 @@ html[data-tema="claro"] .filtro-estado.activo .fe-numero { color: #ffffff; }
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  padding: 12px 14px 0;
 }
 .ficha-estado {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   font-size: 11px;
-  font-weight: 700;
-  color: var(--color-estado);
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: var(--bloque-texto);
 }
 .ficha-estado::before {
   content: "";
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: var(--color-estado);
+  background: currentColor;
   flex-shrink: 0;
 }
-.ficha-tipo { display: flex; color: var(--texto-suave); opacity: 0.5; }
+.ficha-tipo { display: flex; color: var(--bloque-texto); opacity: 0.6; }
 
-/* El nombre, enmarcado: es lo que se busca de un vistazo */
+/* El nombre, grande, sobre la mitad de color */
 .ficha-nombre {
-  border: none;
-  border-radius: 12px;
-  padding: 11px 13px;
-  font-size: 25px;
+  padding: 8px 14px 14px;
+  font-size: 26px;
   font-weight: 800;
   letter-spacing: -0.035em;
   line-height: 1.1;
-  background: var(--bloque);
   color: var(--bloque-texto);
+  background: none;
+  border: none;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .tarjeta-habitacion.excedida .ficha-nombre { animation: latido-bloque 2.4s ease-in-out infinite; }
 @keyframes latido-bloque {
-  0%, 100% { filter: none; }
-  50% { filter: brightness(1.14); }
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.68; }
 }
 
-.ficha-datos { display: flex; flex-direction: column; gap: 4px; }
+/* La mitad lisa: los datos de la habitación */
+.ficha-datos {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  background: var(--ficha-base);
+  padding: 12px 14px;
+}
 .dato-ficha {
   font-size: 12.3px;
   color: var(--texto);
@@ -1163,7 +1180,7 @@ html[data-tema="claro"] .filtro-estado.activo .fe-numero { color: #ffffff; }
   text-overflow: ellipsis;
 }
 .dato-ficha.suave { color: var(--texto-suave); }
-.dato-ficha.vencido { color: var(--rojo); font-weight: 650; }
+.dato-ficha.vencido { color: var(--rojo); font-weight: 700; }
 .dato-ficha strong { font-weight: 700; }
 .dato-ficha.extra-ficha { color: var(--acento-texto); font-weight: 600; }
 
@@ -1183,6 +1200,7 @@ html[data-tema="claro"] .filtro-estado.activo .fe-numero { color: #ffffff; }
   transition: width 0.9s linear;
 }
 .progreso-relleno.completo { background: var(--rojo); }
+.progreso-hab { margin-top: auto; }
 
 /* Piezas del diseño anterior que esta ficha ya no usa */
 .cabecera-hab, .cuerpo-hab, .accion-hab, .insignia-estado,

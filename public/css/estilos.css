@@ -1,44 +1,43 @@
 /* ============================================================
-   TIPOGRAFÍA · Rubik (servida desde el propio sistema)
+   TIPOGRAFÍA · Plus Jakarta Sans (servida desde el sistema)
    Se vendoriza en /fonts porque la CSP no permite fuentes de
-   terceros. Rubik tiene las esquinas suavizadas —se siente
-   amable— pero es compacta y de cifras claras, que es lo que
-   necesita un panel lleno de montos y tablas.
+   terceros. Es geométrica y con carácter: da el aire de producto
+   moderno sin perder claridad en los montos.
    ============================================================ */
 @font-face {
-  font-family: 'Rubik';
+  font-family: 'Jakarta';
   font-style: normal;
   font-weight: 400;
   font-display: swap;
-  src: url('/fonts/rubik-400.woff2') format('woff2');
+  src: url('/fonts/jakarta-400.woff2') format('woff2');
 }
 @font-face {
-  font-family: 'Rubik';
+  font-family: 'Jakarta';
   font-style: normal;
   font-weight: 500;
   font-display: swap;
-  src: url('/fonts/rubik-500.woff2') format('woff2');
+  src: url('/fonts/jakarta-500.woff2') format('woff2');
 }
 @font-face {
-  font-family: 'Rubik';
+  font-family: 'Jakarta';
   font-style: normal;
   font-weight: 600;
   font-display: swap;
-  src: url('/fonts/rubik-600.woff2') format('woff2');
+  src: url('/fonts/jakarta-600.woff2') format('woff2');
 }
 @font-face {
-  font-family: 'Rubik';
+  font-family: 'Jakarta';
   font-style: normal;
   font-weight: 700;
   font-display: swap;
-  src: url('/fonts/rubik-700.woff2') format('woff2');
+  src: url('/fonts/jakarta-700.woff2') format('woff2');
 }
 @font-face {
-  font-family: 'Rubik';
+  font-family: 'Jakarta';
   font-style: normal;
   font-weight: 800;
   font-display: swap;
-  src: url('/fonts/rubik-800.woff2') format('woff2');
+  src: url('/fonts/jakarta-800.woff2') format('woff2');
 }
 
 /* ============================================================
@@ -184,7 +183,7 @@ html[data-tema="claro"] {
 html, body { height: 100%; }
 
 body {
-  font-family: 'Rubik', "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
+  font-family: 'Jakarta', "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
   background: var(--fondo);
   color: var(--texto);
   font-size: 14.5px;
@@ -917,143 +916,231 @@ html[data-tema="claro"] .acceso-rapido .ico { color: var(--marca); }
 
 /* ============================================================
    TABLERO DE HABITACIONES
-   Cada habitación es una ficha grande: un cuadro claro rematado
-   por un BLOQUE de color sólido con el número dentro. El estado
-   se lee a distancia por el color del bloque, y de cerca por su
-   texto e icono — nunca solo por el color.
+   Cinta en vivo · contadores que filtran · rejilla de fichas
+   compactas · panel lateral donde se opera sin abrir ventanas.
+   La ficha enmarca el NOMBRE de la habitación en un recuadro:
+   es el dato que el recepcionista busca de un vistazo.
    ============================================================ */
-.leyenda {
+.cinta-estado {
   display: flex;
-  gap: 7px;
-  flex-wrap: wrap;
-  margin-bottom: 18px;
-}
-.leyenda span:not(.punto) {
-  display: inline-flex;
   align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
   font-size: 12.5px;
   font-weight: 600;
   color: var(--texto-suave);
-  background: var(--vidrio-suave);
-  border: 1px solid var(--borde-suave);
-  padding: 5px 13px 5px 11px;
-  border-radius: 999px;
 }
-.leyenda .punto {
+.cinta-estado .en-vivo {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--verde);
+  font-weight: 700;
+}
+.punto-vivo {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--verde);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--verde) 25%, transparent);
+  animation: latir-vivo 2.4s ease-in-out infinite;
+}
+@keyframes latir-vivo {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+.cinta-estado .boton { margin-left: auto; }
+
+/* ---------------- Contadores que filtran ---------------- */
+.filtros-tablero {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(132px, 1fr));
+  gap: 10px;
+  margin-bottom: 22px;
+}
+.filtro-estado {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-start;
+  background: var(--vidrio);
+  backdrop-filter: blur(var(--desenfoque));
+  -webkit-backdrop-filter: blur(var(--desenfoque));
+  border: 1px solid var(--borde);
+  border-radius: 16px;
+  padding: 13px 15px;
+  cursor: pointer;
+  font-family: inherit;
+  transition: border-color 0.15s, background 0.15s, transform 0.1s;
+}
+.filtro-estado:hover { border-color: var(--borde-fuerte); transform: translateY(-2px); }
+.filtro-estado .fe-titulo {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--texto-suave);
+}
+.filtro-estado .fe-titulo .punto {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
   display: inline-block;
-  width: 9px;
-  height: 9px;
-  border-radius: 3px;
-  margin-right: 8px;
-  vertical-align: 0;
+}
+.filtro-estado .fe-numero {
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  color: var(--texto-fuerte);
+  font-variant-numeric: tabular-nums;
+}
+.filtro-estado.activo {
+  background: var(--texto-fuerte);
+  border-color: var(--texto-fuerte);
+}
+.filtro-estado.activo .fe-titulo { color: color-mix(in srgb, var(--fondo) 72%, transparent); }
+.filtro-estado.activo .fe-numero { color: var(--fondo); }
+html[data-tema="claro"] .filtro-estado.activo .fe-titulo { color: rgba(255, 255, 255, 0.78); }
+html[data-tema="claro"] .filtro-estado.activo .fe-numero { color: #ffffff; }
+
+/* En pantallas angostas los contadores pasan a una cinta
+   horizontal: informan y filtran sin comerse la pantalla. */
+@media (max-width: 860px) {
+  .filtros-tablero {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    margin-bottom: 16px;
+    scrollbar-width: none;
+  }
+  .filtros-tablero::-webkit-scrollbar { display: none; }
+  .filtro-estado {
+    flex-direction: row;
+    align-items: center;
+    gap: 9px;
+    flex: 0 0 auto;
+    padding: 9px 14px;
+    border-radius: 999px;
+  }
+  .filtro-estado .fe-titulo { font-size: 12.5px; }
+  .filtro-estado .fe-numero { font-size: 15px; }
+}
+
+/* ---------------- Rejilla + panel ---------------- */
+.tablero-split {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 18px;
+  align-items: start;
+}
+@media (min-width: 1180px) {
+  .tablero-split { grid-template-columns: minmax(0, 1fr) 360px; }
+  .panel-habitacion { position: sticky; top: 88px; }
 }
 
 .malla-habitaciones {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(326px, 1fr));
-  gap: 18px;
+  grid-template-columns: repeat(auto-fill, minmax(198px, 1fr));
+  gap: 13px;
 }
 
+/* ---------------- Ficha de habitación ---------------- */
 .tarjeta-habitacion {
   position: relative;
   display: flex;
   flex-direction: column;
-  min-height: 232px;
-  border-radius: 22px;
-  border: 1px solid var(--borde);
+  gap: 11px;
+  text-align: left;
+  font-family: inherit;
   background: var(--vidrio);
-  backdrop-filter: blur(var(--desenfoque)) saturate(135%);
-  -webkit-backdrop-filter: blur(var(--desenfoque)) saturate(135%);
-  overflow: hidden;
+  backdrop-filter: blur(var(--desenfoque)) saturate(130%);
+  -webkit-backdrop-filter: blur(var(--desenfoque)) saturate(130%);
+  border: 1px solid var(--borde);
+  border-radius: 18px;
+  padding: 14px;
+  cursor: pointer;
   box-shadow: var(--sombra-2);
-  transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.3, 1), box-shadow 0.22s, border-color 0.2s;
+  transition: border-color 0.16s, transform 0.16s, box-shadow 0.2s;
   --color-estado: var(--texto-suave);
 }
 .tarjeta-habitacion.disponible { --color-estado: var(--verde); }
 .tarjeta-habitacion.ocupada { --color-estado: var(--rojo); }
 .tarjeta-habitacion.limpieza { --color-estado: var(--amarillo); }
 .tarjeta-habitacion.reservada { --color-estado: var(--morado); }
-.tarjeta-habitacion:hover {
-  transform: translateY(-4px);
-  box-shadow: var(--sombra-3);
+.tarjeta-habitacion:hover { transform: translateY(-3px); border-color: var(--color-estado); }
+.tarjeta-habitacion.elegida {
   border-color: var(--color-estado);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-estado) 45%, transparent), var(--sombra-2);
 }
 .tarjeta-habitacion.vacia { opacity: 0.55; }
 
-/* ---------- El bloque de color: la identidad de la ficha ---------- */
-.cabecera-hab {
+.ficha-cabecera {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 19px 22px;
-  background: var(--color-estado);
-  color: #ffffff;
+  gap: 8px;
 }
-/* En el tema oscuro los colores de estado son claros: el texto
-   blanco encima no contrastaría, así que se oscurece el tipo. */
-:root:not([data-tema="claro"]) .cabecera-hab { color: #0F1626; }
-
-.nombre-hab {
-  font-size: 29px;
-  font-weight: 800;
-  letter-spacing: -0.035em;
-  line-height: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.insignia-estado {
+.ficha-estado {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--color-estado);
+}
+.ficha-estado::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--color-estado);
   flex-shrink: 0;
-  font-size: 11.5px;
+}
+.ficha-tipo { display: flex; color: var(--texto-suave); opacity: 0.5; }
+
+/* El nombre, enmarcado: es lo que se busca de un vistazo */
+.ficha-nombre {
+  border: 1.5px solid color-mix(in srgb, var(--color-estado) 45%, transparent);
+  border-radius: 12px;
+  padding: 9px 12px;
+  font-size: 25px;
   font-weight: 800;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
-  opacity: 0.92;
-}
-.insignia-estado .icono-svg { opacity: 0.85; }
-/* Elementos del diseño anterior que el bloque de color hace innecesarios */
-.insignia-estado .punto-estado, .icono-hab, .id-hab { display: none; }
-
-/* Latido suave cuando el tiempo ya se excedió */
-.tarjeta-habitacion.excedida .cabecera-hab { animation: latido-bloque 2.4s ease-in-out infinite; }
-@keyframes latido-bloque {
-  0%, 100% { filter: brightness(1); }
-  50% { filter: brightness(1.12); }
-}
-
-/* ---------- Cuerpo: los datos ---------- */
-.cuerpo-hab {
-  flex: 1;
-  padding: 17px 22px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  font-size: 13.4px;
-  color: var(--texto-suave);
-}
-.detalle-hab { display: flex; flex-direction: column; gap: 4px; }
-.detalle-hab strong { color: var(--texto); font-weight: 650; }
-
-.contador {
-  font-size: 30px;
-  font-weight: 800;
-  color: var(--texto-fuerte);
-  font-variant-numeric: tabular-nums;
   letter-spacing: -0.035em;
-  line-height: 1.05;
+  line-height: 1.1;
+  color: var(--texto-fuerte);
+  background: color-mix(in srgb, var(--color-estado) 7%, transparent);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
-.contador.excedido { color: var(--rojo); }
+.tarjeta-habitacion.excedida .ficha-nombre { animation: latido-marco 2.4s ease-in-out infinite; }
+@keyframes latido-marco {
+  0%, 100% { border-color: color-mix(in srgb, var(--color-estado) 45%, transparent); }
+  50% { border-color: var(--color-estado); }
+}
+
+.ficha-datos { display: flex; flex-direction: column; gap: 4px; }
+.dato-ficha {
+  font-size: 12.3px;
+  color: var(--texto);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dato-ficha.suave { color: var(--texto-suave); }
+.dato-ficha.vencido { color: var(--rojo); font-weight: 650; }
+.dato-ficha strong { font-weight: 700; }
+.dato-ficha.extra-ficha { color: var(--acento-texto); font-weight: 600; }
 
 .progreso-hab {
-  height: 6px;
+  height: 4px;
   border-radius: 999px;
   background: var(--gris-tinta);
   overflow: hidden;
+  margin-top: 3px;
 }
 .progreso-hab span,
 .progreso-relleno {
@@ -1064,34 +1151,66 @@ html[data-tema="claro"] .acceso-rapido .ico { color: var(--marca); }
   transition: width 0.9s linear;
 }
 .progreso-relleno.completo { background: var(--rojo); }
-.limite { font-size: 12px; color: var(--texto-suave); }
 
-/* ---------- Pie: la acción de la ficha ---------- */
-.accion-hab {
+/* Piezas del diseño anterior que esta ficha ya no usa */
+.cabecera-hab, .cuerpo-hab, .accion-hab, .insignia-estado,
+.nombre-hab, .icono-hab, .id-hab, .contador, .limite, .detalle-hab { }
+
+/* ---------------- Panel lateral de la habitación ---------------- */
+.panel-habitacion:empty { display: none; }
+.panel-habitacion {
+  background: var(--vidrio);
+  backdrop-filter: blur(var(--desenfoque)) saturate(135%);
+  -webkit-backdrop-filter: blur(var(--desenfoque)) saturate(135%);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  padding: 18px;
+  box-shadow: var(--sombra-2);
+  max-height: calc(100vh - 110px);
+  overflow-y: auto;
+}
+.ph-cabecera {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 14px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--borde-suave);
+}
+.ph-etiqueta {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--texto-suave);
+}
+.ph-nombre {
+  font-size: 27px;
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 1.1;
+  color: var(--texto-fuerte);
+  margin-top: 3px;
+}
+.ph-cuerpo .campo:last-of-type { margin-bottom: 14px; }
+.ph-acciones { display: flex; flex-direction: column; gap: 9px; }
+.ph-acciones .boton { width: 100%; }
+
+.aviso-caja {
   display: flex;
   align-items: center;
+  gap: 10px;
   justify-content: space-between;
-  gap: 8px;
-  padding: 14px 22px;
-  border-top: 1px solid var(--borde-suave);
-  background: none;
-  color: var(--color-estado);
-  font-size: 14px;
-  font-weight: 700;
-  font-family: inherit;
-  width: 100%;
-  border-left: none;
-  border-right: none;
-  border-bottom: none;
-  cursor: pointer;
-  transition: background 0.16s;
+  background: var(--amarillo-tinta);
+  border: 1px solid color-mix(in srgb, var(--amarillo) 32%, transparent);
+  color: var(--amarillo);
+  border-radius: var(--radio-chico);
+  padding: 11px 13px;
+  font-size: 12.8px;
+  font-weight: 600;
+  margin-bottom: 12px;
 }
-.accion-hab .icono-svg { transition: transform 0.18s; }
-.tarjeta-habitacion:hover .accion-hab { background: color-mix(in srgb, var(--color-estado) 12%, transparent); }
-.tarjeta-habitacion:hover .accion-hab .icono-svg { transform: translateX(4px); }
-
-/* Chips de tarifas dentro de la ficha */
-.chips-tarifas { display: flex; flex-wrap: wrap; gap: 6px; }
 
 /* ============================================================
    TABLAS

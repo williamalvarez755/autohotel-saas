@@ -4,6 +4,19 @@ Registro de cambios mayores del sistema. Cada entrada documenta QUÉ cambió, PO
 
 ---
 
+## 2026-11-27 · v3.3 — Tablero con panel de operación
+
+Segunda iteración de diseño sobre una referencia visual que trajo el usuario. Cambia la **forma de operar el tablero**, no solo su aspecto.
+
+- **Cinta en vivo**: indicador "En vivo" con la fecha y la hora del servidor, más el botón de actualizar.
+- **Contadores que filtran**: cinco tarjetas (Todas, Disponibles, Ocupadas, En limpieza, Reservadas) que muestran el conteo y, al tocarlas, filtran la rejilla. En pantallas angostas se convierten en una cinta horizontal para no comerse el alto.
+- **Fichas compactas**: el **nombre de la habitación va enmarcado** en un recuadro del color de su estado —es el dato que el recepcionista busca de un vistazo— con el estado arriba y los datos clave abajo (precio y duración, hora de salida con cuenta regresiva, minutos en limpieza o llegada prevista). Caben muchas más por pantalla.
+- **Panel lateral de operación** (desde 1180 px): al tocar una habitación ya no se abre una ventana: el panel de la derecha muestra el detalle y permite operar. En una disponible trae el formulario de entrada completo (vehículo o a pie, tarifa, extras, desglose y total en vivo) y avisa si falta abrir la caja; en una ocupada, los accesos a gestionar, pedir y finalizar; en limpieza, marcarla lista; en reservada, gestionarla. **En pantallas sin espacio se sigue usando el modal de siempre.**
+- Para no duplicar lógica de dinero, el formulario de entrada se extrajo a `htmlFormularioEntrada()` y `activarFormularioEntrada(raiz, …)`, que consultan dentro de su contenedor; el modal y el panel comparten exactamente el mismo código.
+- **Tipografía Plus Jakarta Sans** vendorizada en `public/fonts/` (sustituye a Rubik), con el aire de producto moderno de la referencia.
+
+Archivos: `public/js/{app,operaciones}.js`, `public/css/estilos.css`, `public/fonts/jakarta-*.woff2`. Verificado en los dos temas, en escritorio ancho (panel), en ventana media (modal) y en teléfono: registro de entrada completo desde el panel (extra incluido, Q165), filtros, y las fichas de los cuatro estados. 259/259 pruebas.
+
 ## 2026-11-27 · v3.2 — Tarjetas de habitación grandes y tipografía propia
 
 Iteración de diseño hecha con el usuario: se montó una página de experimento con tres variantes de tarjeta y eligió la de **bloque de color**.

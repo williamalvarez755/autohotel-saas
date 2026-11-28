@@ -9,13 +9,23 @@
 // El menú de tarifas viene del backend (motor de tarifas por
 // habitación); el precio y la duración los dicta la tarifa.
 // ============================================================
-function modalEntrada(habitacion, reserva) {
-  if (!requiereCaja()) return; // el trabajador necesita caja abierta para cobrar
+// REGISTRO DE ENTRADA
+// El formulario vive en una función aparte porque se usa en dos
+// sitios: el panel lateral del tablero (escritorio) y el modal
+// (teléfonos). Toda la lógica consulta dentro de su contenedor,
+// así las dos presentaciones nunca se pisan.
+// ============================================================
+
+/** ¿La habitación puede recibir entradas? (tiene precios definidos) */
+function puedeRecibirEntrada(habitacion) {
+  const tarifas = habitacion.tarifas || [];
+  return Boolean(tarifas.length) || Number(habitacion.precio_noche) > 0;
+}
+
+/** HTML del formulario de entrada de una habitación. */
+function htmlFormularioEntrada(habitacion, reserva) {
   const tarifas = habitacion.tarifas || [];
   const extras = habitacion.extras || [];
-  if (!tarifas.length && Number(habitacion.precio_noche) <= 0) {
-    return aviso('Esta habitación no tiene tarifas configuradas: el dueño debe definirlas en Habitaciones', true);
-  }
 
   const botonesTarifas = tarifas.map((t, i) => `
     <button type="button" class="opcion tarifa ${i === 0 ? 'activa' : ''}" data-valor="tarifa-${t.id}">
@@ -24,85 +34,89 @@ function modalEntrada(habitacion, reserva) {
       <strong class="monto">${formatoQ(t.precio)}</strong>
     </button>`).join('');
 
-  abrirModal({
-    titulo: `Registrar entrada · ${escapar(habitacion.nombre)}`,
-    cuerpo: `
-      <div class="campo"><label>¿Cómo ingresa el cliente?</label>
-        <div class="grupo-opciones" id="me-ingreso">
-          <button type="button" class="opcion activa" data-valor="vehiculo">${icono('carro', 15)} Con vehículo</button>
-          <button type="button" class="opcion" data-valor="pie">${icono('peaton', 15)} A pie</button>
-        </div></div>
-      <div class="campo" id="me-campo-placa"><label>Placa del vehículo</label>
-        <input id="me-placa" maxlength="20" autocapitalize="characters" placeholder="P-123ABC"
-               value="${reserva && reserva.placa ? escapar(reserva.placa) : ''}"></div>
-      <div class="campo"><label>Tarifa</label>
-        <div class="grupo-opciones tarifas" id="me-tipo">
-          ${botonesTarifas}
-          <button type="button" class="opcion tarifa ${!tarifas.length ? 'activa' : ''}" data-valor="noche">
-            <span class="nombre-tarifa">${icono('luna', 13)} Noche completa</span>
-            <span class="detalle-tarifa">hasta el día siguiente</span>
-            <strong class="monto">${formatoQ(habitacion.precio_noche)}</strong>
-          </button>
-        </div></div>
-      ${extras.length ? `
-      <div class="campo"><label>Extras opcionales (toque para agregar)</label>
-        <div class="grupo-opciones tarifas" id="me-extras">
-          ${extras.map((x) => `
-          <button type="button" class="opcion tarifa" data-extra="${x.id}">
-            <span class="nombre-tarifa">${escapar(x.nombre)}</span>
-            <span class="detalle-tarifa">extra opcional</span>
-            <strong class="monto">+ ${formatoQ(x.precio)}</strong>
-          </button>`).join('')}
-        </div></div>` : ''}
-      <div class="desglose">
-        <div class="linea"><span>Tiempo incluido</span><strong id="me-tiempo"></strong></div>
-        <div class="linea"><span>Hora extra excedida</span><strong>${formatoQ(habitacion.precio_hora_extra)}</strong></div>
-        ${reserva && Number(reserva.cargo_extra) > 0 ? `
-        <div class="linea"><span>Cargo de la reserva${reserva.cargo_descripcion ? ` (${escapar(reserva.cargo_descripcion)})` : ''}</span>
-          <strong class="monto">${formatoQ(reserva.cargo_extra)}</strong></div>` : ''}
-        <div class="linea oculto" id="me-linea-extras"><span id="me-extras-nombres">Extras</span>
-          <strong class="monto" id="me-extras-total"></strong></div>
-        <div class="linea grande"><span>Total a cobrar</span><span class="monto" id="me-total"></span></div>
-      </div>`,
-    pie: `<button class="boton secundario" id="me-cancelar">Cancelar</button>
-          <button class="boton" id="me-registrar">Registrar entrada</button>`
-  });
+  return `
+    <div class="campo"><label>¿Cómo ingresa el cliente?</label>
+      <div class="grupo-opciones" id="me-ingreso">
+        <button type="button" class="opcion activa" data-valor="vehiculo">${icono('carro', 15)} Con vehículo</button>
+        <button type="button" class="opcion" data-valor="pie">${icono('peaton', 15)} A pie</button>
+      </div></div>
+    <div class="campo" id="me-campo-placa"><label>Placa del vehículo</label>
+      <input id="me-placa" maxlength="20" autocapitalize="characters" placeholder="P-123ABC"
+             value="${reserva && reserva.placa ? escapar(reserva.placa) : ''}"></div>
+    <div class="campo"><label>Tarifa</label>
+      <div class="grupo-opciones tarifas" id="me-tipo">
+        ${botonesTarifas}
+        <button type="button" class="opcion tarifa ${!tarifas.length ? 'activa' : ''}" data-valor="noche">
+          <span class="nombre-tarifa">${icono('luna', 13)} Noche completa</span>
+          <span class="detalle-tarifa">hasta el día siguiente</span>
+          <strong class="monto">${formatoQ(habitacion.precio_noche)}</strong>
+        </button>
+      </div></div>
+    ${extras.length ? `
+    <div class="campo"><label>Extras opcionales (toque para agregar)</label>
+      <div class="grupo-opciones tarifas" id="me-extras">
+        ${extras.map((x) => `
+        <button type="button" class="opcion tarifa" data-extra="${x.id}">
+          <span class="nombre-tarifa">${escapar(x.nombre)}</span>
+          <span class="detalle-tarifa">extra opcional</span>
+          <strong class="monto">+ ${formatoQ(x.precio)}</strong>
+        </button>`).join('')}
+      </div></div>` : ''}
+    <div class="desglose">
+      <div class="linea"><span>Tiempo incluido</span><strong id="me-tiempo"></strong></div>
+      <div class="linea"><span>Hora extra excedida</span><strong>${formatoQ(habitacion.precio_hora_extra)}</strong></div>
+      ${reserva && Number(reserva.cargo_extra) > 0 ? `
+      <div class="linea"><span>Cargo de la reserva${reserva.cargo_descripcion ? ` (${escapar(reserva.cargo_descripcion)})` : ''}</span>
+        <strong class="monto">${formatoQ(reserva.cargo_extra)}</strong></div>` : ''}
+      <div class="linea oculto" id="me-linea-extras"><span id="me-extras-nombres">Extras</span>
+        <strong class="monto" id="me-extras-total"></strong></div>
+      <div class="linea grande"><span>Total a cobrar</span><span class="monto" id="me-total"></span></div>
+    </div>`;
+}
 
+/**
+ * Activa el formulario dentro de `raiz` y devuelve { registrar },
+ * que envía la entrada y continúa al cobro.
+ */
+function activarFormularioEntrada(raiz, habitacion, reserva) {
+  const tarifas = habitacion.tarifas || [];
+  const extras = habitacion.extras || [];
   // El cargo de la reserva (si existe) y los extras elegidos se suman
   // al total mostrado; el backend recalcula todo desde sus tablas.
   const cargoReserva = reserva ? Number(reserva.cargo_extra) || 0 : 0;
+  const el = (sel) => raiz.querySelector(sel);
 
-  const extrasSeleccionados = () => Array.from(
-    document.querySelectorAll('#me-extras .opcion.activa')
-  ).map((b) => extras.find((x) => x.id === Number(b.dataset.extra))).filter(Boolean);
+  const extrasSeleccionados = () => Array.from(raiz.querySelectorAll('#me-extras .opcion.activa'))
+    .map((b) => extras.find((x) => x.id === Number(b.dataset.extra)))
+    .filter(Boolean);
 
   const actualizarTotal = () => {
     const elegidos = extrasSeleccionados();
     const totalExtras = elegidos.reduce((s, x) => s + Number(x.precio), 0);
-    const linea = document.getElementById('me-linea-extras');
+    const linea = el('#me-linea-extras');
     if (linea) {
       linea.classList.toggle('oculto', !elegidos.length);
-      document.getElementById('me-extras-nombres').textContent =
-        'Extras: ' + elegidos.map((x) => x.nombre).join(' + ');
-      document.getElementById('me-extras-total').textContent = formatoQ(totalExtras);
+      el('#me-extras-nombres').textContent = 'Extras: ' + elegidos.map((x) => x.nombre).join(' + ');
+      el('#me-extras-total').textContent = formatoQ(totalExtras);
     }
     const adicionales = cargoReserva + totalExtras;
-    const valor = opcionActiva(document.getElementById('me-tipo'));
+    const valor = opcionActiva(el('#me-tipo'));
     if (valor === 'noche') {
-      document.getElementById('me-total').textContent = formatoQ(Number(habitacion.precio_noche) + adicionales);
-      document.getElementById('me-tiempo').textContent = 'Noche completa';
+      el('#me-total').textContent = formatoQ(Number(habitacion.precio_noche) + adicionales);
+      el('#me-tiempo').textContent = 'Noche completa';
       return;
     }
     const tarifa = tarifas.find((t) => `tarifa-${t.id}` === valor);
     if (tarifa) {
-      document.getElementById('me-total').textContent = formatoQ(Number(tarifa.precio) + adicionales);
-      document.getElementById('me-tiempo').textContent = `${tarifa.horas} hora${tarifa.horas > 1 ? 's' : ''} (${tarifa.nombre})`;
+      el('#me-total').textContent = formatoQ(Number(tarifa.precio) + adicionales);
+      el('#me-tiempo').textContent = `${tarifa.horas} hora${tarifa.horas > 1 ? 's' : ''} (${tarifa.nombre})`;
     }
   };
-  activarGrupoOpciones(document.getElementById('me-tipo'), actualizarTotal);
+
+  activarGrupoOpciones(el('#me-tipo'), actualizarTotal);
 
   // Extras: selección MÚLTIPLE (cada botón se prende/apaga solo)
-  document.querySelectorAll('#me-extras .opcion').forEach((boton) => {
+  raiz.querySelectorAll('#me-extras .opcion').forEach((boton) => {
     boton.addEventListener('click', () => {
       boton.classList.toggle('activa');
       actualizarTotal();
@@ -111,29 +125,52 @@ function modalEntrada(habitacion, reserva) {
   actualizarTotal();
 
   // Con vehículo / a pie: solo muestra la placa cuando llegan en carro.
-  activarGrupoOpciones(document.getElementById('me-ingreso'), (modo) => {
-    document.getElementById('me-campo-placa').classList.toggle('oculto', modo === 'pie');
+  activarGrupoOpciones(el('#me-ingreso'), (modo) => {
+    el('#me-campo-placa').classList.toggle('oculto', modo === 'pie');
   });
 
-  document.getElementById('me-cancelar').addEventListener('click', cerrarModal);
-  document.getElementById('me-registrar').addEventListener('click', async () => {
-    const valor = opcionActiva(document.getElementById('me-tipo'));
-    const aPie = opcionActiva(document.getElementById('me-ingreso')) === 'pie';
-    const cuerpo = {
-      habitacion_id: habitacion.id,
-      placa: aPie ? '' : valorModal('#me-placa').toUpperCase(),
-      tipo: valor === 'noche' ? 'noche' : 'horas',
-      extras: extrasSeleccionados().map((x) => x.id)
-    };
-    if (valor !== 'noche') cuerpo.tarifa_id = Number(valor.replace('tarifa-', ''));
-    if (reserva) cuerpo.reserva_id = reserva.id || reserva.reserva_id;
+  return {
+    async registrar() {
+      const valor = opcionActiva(el('#me-tipo'));
+      const aPie = opcionActiva(el('#me-ingreso')) === 'pie';
+      const cuerpo = {
+        habitacion_id: habitacion.id,
+        placa: aPie ? '' : el('#me-placa').value.trim().toUpperCase(),
+        tipo: valor === 'noche' ? 'noche' : 'horas',
+        extras: extrasSeleccionados().map((x) => x.id)
+      };
+      if (valor !== 'noche') cuerpo.tarifa_id = Number(valor.replace('tarifa-', ''));
+      if (reserva) cuerpo.reserva_id = reserva.id || reserva.reserva_id;
 
-    const respuesta = await apiPost('/estancias', cuerpo);
-    if (!respuesta.success) return avisoRespuesta(respuesta);
-    aviso('Entrada registrada en ' + respuesta.data.habitacion_nombre);
-    modalCobroBase(respuesta.data);   // directo a la pantalla de cobro
-    refrescarVistaOperativa();
+      const respuesta = await apiPost('/estancias', cuerpo);
+      if (!respuesta.success) { avisoRespuesta(respuesta); return false; }
+      aviso('Entrada registrada en ' + respuesta.data.habitacion_nombre);
+      modalCobroBase(respuesta.data);   // directo a la pantalla de cobro
+      refrescarVistaOperativa();
+      return true;
+    }
+  };
+}
+
+/** Entrada en ventana (teléfonos y reservas desde otras pantallas). */
+function modalEntrada(habitacion, reserva) {
+  if (!requiereCaja()) return; // el trabajador necesita caja abierta para cobrar
+  if (!puedeRecibirEntrada(habitacion)) {
+    return aviso('Esta habitación no tiene tarifas configuradas: el dueño debe definirlas en Habitaciones', true);
+  }
+
+  abrirModal({
+    titulo: `Registrar entrada · ${escapar(habitacion.nombre)}`,
+    cuerpo: htmlFormularioEntrada(habitacion, reserva),
+    pie: `<button class="boton secundario" id="me-cancelar">Cancelar</button>
+          <button class="boton" id="me-registrar">Registrar entrada</button>`
   });
+
+  const raiz = document.querySelector('.fondo-modal');
+  const formulario = activarFormularioEntrada(raiz, habitacion, reserva);
+
+  raiz.querySelector('#me-cancelar').addEventListener('click', cerrarModal);
+  raiz.querySelector('#me-registrar').addEventListener('click', () => formulario.registrar());
 }
 
 // ============================================================

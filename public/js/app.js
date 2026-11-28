@@ -260,45 +260,86 @@ function actualizarContadores() {
 // ============================================================
 // Tablero de habitaciones
 // ============================================================
+// TABLERO DE HABITACIONES
+// Tres piezas: una cinta de contadores que además filtra, la
+// rejilla de fichas y un panel lateral donde se opera la
+// habitación elegida sin abrir ventanas. En pantallas angostas
+// el panel no cabe, así que ahí se sigue usando el modal.
+// ============================================================
+
+/** Cómo se presenta cada estado: texto legible e icono propio. */
+const FICHA_ESTADO = {
+  disponible: { texto: 'Disponible', icono: 'cama' },
+  ocupada:    { texto: 'Ocupada',    icono: 'carro' },
+  limpieza:   { texto: 'Limpieza',   icono: 'limpieza' },
+  reservada:  { texto: 'Reservada',  icono: 'calendario' }
+};
+
+const FILTROS_TABLERO = [
+  { id: 'todas',       texto: 'Todas',       color: 'var(--texto-suave)' },
+  { id: 'disponible',  texto: 'Disponibles', color: 'var(--verde)' },
+  { id: 'ocupada',     texto: 'Ocupadas',    color: 'var(--rojo)' },
+  { id: 'limpieza',    texto: 'En limpieza', color: 'var(--amarillo)' },
+  { id: 'reservada',   texto: 'Reservadas',  color: 'var(--morado)' }
+];
+
+/** ¿Hay espacio para el panel lateral? (si no, se usa el modal) */
+function hayPanelLateral() {
+  return window.matchMedia('(min-width: 1180px)').matches;
+}
+
 async function cargarTablero() {
   const respuesta = await api('/habitaciones');
   if (!respuesta.success) return avisoRespuesta(respuesta);
 
   App.tablero = respuesta.data.habitaciones;
   App.deltaReloj = respuesta.data.ahora_epoch - Date.now();
+  if (!App.filtroTablero) App.filtroTablero = 'todas';
 
   const seccion = document.getElementById('seccion-tablero');
   seccion.innerHTML = `
-    <div class="encabezado-seccion">
-      <div>
-        <h2>Tablero de habitaciones</h2>
-        <div class="sub">Toque una habitación para operar · se actualiza solo</div>
-      </div>
+    <div class="cinta-estado">
+      <span class="en-vivo"><span class="punto-vivo"></span>En vivo</span>
+      <span class="suave" id="reloj-tablero"></span>
       <button class="boton secundario chico" id="refrescar-tablero">${icono('refrescar', 14)} Actualizar</button>
     </div>
-    <div class="leyenda">
-      <span><span class="punto" style="background:var(--verde)"></span>Disponible</span>
-      <span><span class="punto" style="background:var(--rojo)"></span>Ocupada</span>
-      <span><span class="punto" style="background:var(--amarillo)"></span>Limpieza</span>
-      <span><span class="punto" style="background:var(--morado)"></span>Reservada</span>
-    </div>
-    <div class="malla-habitaciones" id="malla-habitaciones"></div>`;
+
+    <div class="filtros-tablero" id="filtros-tablero"></div>
+
+    <div class="tablero-split">
+      <div>
+        <div class="encabezado-seccion" style="margin-bottom:12px">
+          <div>
+            <h2>Habitaciones</h2>
+            <div class="sub">Toque una habitación para ver qué puede hacer</div>
+          </div>
+        </div>
+        <div class="malla-habitaciones" id="malla-habitaciones"></div>
+      </div>
+      <aside class="panel-habitacion" id="panel-habitacion"></aside>
+    </div>`;
 
   document.getElementById('refrescar-tablero').addEventListener('click', cargarTablero);
   dibujarTablero();
+  pintarRelojTablero();
 }
 
-/** Cómo se presenta cada estado: texto legible e icono propio. */
-const FICHA_ESTADO = {
-  disponible: { texto: 'Disponible', icono: 'cama' },
-  ocupada:    { texto: 'Ocupada',    icono: 'carro' },
-  limpieza:   { texto: 'En limpieza', icono: 'limpieza' },
-  reservada:  { texto: 'Reservada',  icono: 'calendario' }
-};
+/** Fecha y hora en vivo de la cinta superior. */
+function pintarRelojTablero() {
+  const caja = document.getElementById('reloj-tablero');
+  if (!caja) return;
+  const d = new Date(ahoraServidor());
+  const dias = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+  const meses = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+  caja.textContent = `${dias[d.getDay()]} ${d.getDate()} ${meses[d.getMonth()]} · ` +
+    `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+}
 
 function dibujarTablero() {
   const malla = document.getElementById('malla-habitaciones');
   if (!malla) return;
+
+  dibujarFiltrosTablero();
 
   if (!App.tablero.length) {
     malla.innerHTML = '<div class="vacio" style="grid-column:1/-1"><span class="ico">' + icono('puerta', 26) + '</span>No hay habitaciones. El dueño puede crearlas en la sección Habitaciones.</div>';
@@ -306,77 +347,206 @@ function dibujarTablero() {
   }
 
   const ahora = ahoraServidor();
-  malla.innerHTML = App.tablero.map((h) => {
+  const visibles = App.filtroTablero === 'todas'
+    ? App.tablero
+    : App.tablero.filter((h) => h.estado === App.filtroTablero);
+
+  if (!visibles.length) {
+    malla.innerHTML = '<div class="vacio" style="grid-column:1/-1"><span class="ico">' + icono('lupa', 24) + '</span>Ninguna habitación en este estado</div>';
+    return;
+  }
+
+  malla.innerHTML = visibles.map((h) => {
     const excedida = h.estado === 'ocupada' && h.salida_prevista_epoch && ahora > h.salida_prevista_epoch;
-    let cuerpo = '';
-    let accion = '';
+    const ficha = FICHA_ESTADO[h.estado] || { texto: h.estado, icono: 'puerta' };
+    let detalle = '';
 
     if (h.estado === 'disponible') {
-      const chipsTarifas = (h.tarifas || [])
-        .slice(0, 3)
-        .map((t) => `<span class="chip-tarifa">${t.horas}h · <strong>${formatoQ(t.precio)}</strong></span>`)
-        .join('');
-      const chipsExtras = (h.extras || [])
-        .slice(0, 2)
-        .map((x) => `<span class="chip-tarifa extra">＋ ${escapar(x.nombre)} <strong>${formatoQ(x.precio)}</strong></span>`)
-        .join('');
-      cuerpo = `
-        <div class="detalle-hab">
-          <div class="chips-tarifas">
-            ${chipsTarifas || '<span class="chip-tarifa vacia">Sin tarifas</span>'}
-            <span class="chip-tarifa noche">${icono('luna', 12)} <strong>${formatoQ(h.precio_noche)}</strong></span>
-            ${chipsExtras}
-          </div>
-        </div>`;
-      accion = 'Registrar entrada';
+      const tarifa = (h.tarifas || [])[0];
+      detalle = `
+        ${tarifa ? `<div class="dato-ficha"><strong>${formatoQ(tarifa.precio)}</strong> · ${tarifa.horas} h</div>` : ''}
+        <div class="dato-ficha suave">${formatoQ(h.precio_noche)} · noche</div>
+        ${(h.extras || []).length ? `<div class="dato-ficha extra-ficha">+ ${escapar(h.extras[0].nombre)} ${formatoQ(h.extras[0].precio)}</div>` : ''}`;
     } else if (h.estado === 'ocupada') {
-      cuerpo = `
-        <div class="detalle-hab">
-          <div>Placa: <strong>${escapar(h.placa) || '—'}</strong> · ${escapar(h.tarifa_nombre) || (h.tipo === 'noche' ? 'Noche' : h.horas_contratadas + ' h')}</div>
-          ${h.pagado_base ? '' : '<div style="margin-top:4px"><span class="etiqueta amarilla">Cobro base pendiente</span></div>'}
-        </div>
-        <div class="contador" data-tipo-contador="transcurrido" data-epoch="${h.entrada_epoch}">00:00:00</div>
-        <div class="progreso-hab"><span class="progreso-relleno${excedida ? ' completo' : ''}" data-progreso data-inicio="${h.entrada_epoch}" data-fin="${h.salida_prevista_epoch}"></span></div>
-        <div class="limite">Límite ${formatoHora(h.hora_salida_prevista)} · <span data-tipo-contador="restante" data-epoch="${h.salida_prevista_epoch}"></span></div>`;
-      accion = excedida ? 'Cobrar y finalizar' : 'Gestionar estancia';
+      detalle = `
+        <div class="dato-ficha"><strong>Sale ${formatoHora(h.hora_salida_prevista)}</strong></div>
+        <div class="dato-ficha ${excedida ? 'vencido' : 'suave'}" data-tipo-contador="restante" data-epoch="${h.salida_prevista_epoch}"></div>
+        <div class="progreso-hab"><span class="progreso-relleno${excedida ? ' completo' : ''}" data-progreso data-inicio="${h.entrada_epoch}" data-fin="${h.salida_prevista_epoch}"></span></div>`;
     } else if (h.estado === 'limpieza') {
-      cuerpo = `
-        <div class="detalle-hab">En limpieza desde hace</div>
-        <div class="contador">${formatoMinutos(h.minutos_limpieza || 0)}</div>`;
-      accion = 'Marcar como limpia';
+      detalle = `
+        <div class="dato-ficha"><strong>En limpieza</strong></div>
+        <div class="dato-ficha suave">desde hace ${formatoMinutos(h.minutos_limpieza || 0)}</div>`;
     } else if (h.estado === 'reservada') {
-      cuerpo = `
-        <div class="detalle-hab">
-          <div>Reserva: <strong>${h.reserva_fecha_hora ? formatoFechaHora(h.reserva_fecha_hora) : '—'}</strong></div>
-          ${h.reserva_placa ? `<div>Placa: <strong>${escapar(h.reserva_placa)}</strong></div>` : ''}
-        </div>`;
-      accion = 'Gestionar reserva';
+      detalle = `
+        <div class="dato-ficha"><strong>Llega ${h.reserva_fecha_hora ? formatoHora(h.reserva_fecha_hora) : '—'}</strong></div>
+        <div class="dato-ficha suave">${h.reserva_placa ? escapar(h.reserva_placa) : 'sin placa'}</div>`;
     }
 
-    const ficha = FICHA_ESTADO[h.estado] || { texto: h.estado, icono: 'puerta' };
     return `
-      <div class="tarjeta-habitacion ${h.estado} ${excedida ? 'excedida' : ''}" data-habitacion="${h.id}">
-        <div class="cabecera-hab">
-          <span class="nombre-hab">${escapar(h.nombre)}</span>
-          <span class="insignia-estado">
-            ${icono(ficha.icono, 14)}${excedida ? 'Excedida' : ficha.texto}
-          </span>
+      <button class="tarjeta-habitacion ${h.estado} ${excedida ? 'excedida' : ''} ${App.habitacionElegida === h.id ? 'elegida' : ''}"
+              data-habitacion="${h.id}">
+        <div class="ficha-cabecera">
+          <span class="ficha-estado">${excedida ? 'Excedida' : ficha.texto}</span>
+          <span class="ficha-tipo">${icono(ficha.icono, 13)}</span>
         </div>
-        <div class="cuerpo-hab">${cuerpo}</div>
-        <div class="accion-hab"><span>${accion}</span>${icono('flecha', 15)}</div>
-      </div>`;
+        <div class="ficha-nombre">${escapar(h.nombre)}</div>
+        <div class="ficha-datos">${detalle}</div>
+      </button>`;
   }).join('');
 
   malla.querySelectorAll('[data-habitacion]').forEach((tarjeta) => {
     tarjeta.addEventListener('click', () => {
       const habitacion = App.tablero.find((x) => x.id === Number(tarjeta.dataset.habitacion));
-      if (habitacion) accionHabitacion(habitacion);
+      if (habitacion) elegirHabitacion(habitacion);
     });
   });
+
+  // El panel se refresca con los datos nuevos si sigue abierto
+  if (App.habitacionElegida) {
+    const vigente = App.tablero.find((h) => h.id === App.habitacionElegida);
+    if (vigente) pintarPanelHabitacion(vigente);
+    else cerrarPanelHabitacion();
+  }
   actualizarContadores();
 }
 
-/** Acción al tocar una tarjeta según su estado. */
+/** Cinta de contadores: además de informar, filtra la rejilla. */
+function dibujarFiltrosTablero() {
+  const caja = document.getElementById('filtros-tablero');
+  if (!caja) return;
+  const total = App.tablero.length;
+  caja.innerHTML = FILTROS_TABLERO.map((f) => {
+    const n = f.id === 'todas' ? total : App.tablero.filter((h) => h.estado === f.id).length;
+    return `
+      <button class="filtro-estado ${App.filtroTablero === f.id ? 'activo' : ''}" data-filtro="${f.id}">
+        <span class="fe-titulo"><span class="punto" style="background:${f.color}"></span>${f.texto}</span>
+        <span class="fe-numero">${n}</span>
+      </button>`;
+  }).join('');
+
+  caja.querySelectorAll('[data-filtro]').forEach((b) => {
+    b.addEventListener('click', () => {
+      App.filtroTablero = b.dataset.filtro;
+      dibujarTablero();
+    });
+  });
+}
+
+/** Al tocar una habitación: panel lateral si cabe, modal si no. */
+function elegirHabitacion(habitacion) {
+  if (!hayPanelLateral()) return accionHabitacion(habitacion);
+  App.habitacionElegida = habitacion.id;
+  document.querySelectorAll('.tarjeta-habitacion').forEach((t) => {
+    t.classList.toggle('elegida', Number(t.dataset.habitacion) === habitacion.id);
+  });
+  pintarPanelHabitacion(habitacion);
+}
+
+function cerrarPanelHabitacion() {
+  App.habitacionElegida = null;
+  const panel = document.getElementById('panel-habitacion');
+  if (panel) panel.innerHTML = '';
+  document.querySelectorAll('.tarjeta-habitacion.elegida').forEach((t) => t.classList.remove('elegida'));
+}
+
+/** Contenido del panel según el estado de la habitación. */
+function pintarPanelHabitacion(h) {
+  const panel = document.getElementById('panel-habitacion');
+  if (!panel) return;
+  const ficha = FICHA_ESTADO[h.estado] || { texto: h.estado };
+  const cabecera = `
+    <div class="ph-cabecera">
+      <div>
+        <div class="ph-etiqueta">Habitación</div>
+        <div class="ph-nombre">${escapar(h.nombre)}</div>
+      </div>
+      <span class="etiqueta ${h.estado === 'disponible' ? 'verde' : (h.estado === 'ocupada' ? 'roja' : (h.estado === 'limpieza' ? 'amarilla' : 'morada'))}">${ficha.texto}</span>
+    </div>`;
+
+  if (h.estado === 'disponible') {
+    if (!puedeRecibirEntrada(h)) {
+      panel.innerHTML = cabecera + `<div class="vacio" style="padding:20px">Esta habitación todavía no tiene tarifas. El dueño puede definirlas en la sección Habitaciones.</div>`;
+      return;
+    }
+    const sinCaja = !App.caja && !App.esDueno;
+    panel.innerHTML = cabecera +
+      `<div class="ph-cuerpo">${htmlFormularioEntrada(h, null)}</div>` +
+      (sinCaja ? `
+      <div class="aviso-caja">
+        <span>Abra la caja para poder cobrar.</span>
+        <button class="boton chico" id="ph-abrir-caja">Abrir caja</button>
+      </div>` : '') +
+      `<button class="boton bloque" id="ph-registrar">Registrar entrada</button>`;
+
+    const formulario = activarFormularioEntrada(panel, h, null);
+    const abrir = panel.querySelector('#ph-abrir-caja');
+    if (abrir) abrir.addEventListener('click', modalAbrirCaja);
+    panel.querySelector('#ph-registrar').addEventListener('click', async () => {
+      if (!requiereCaja()) return;
+      const ok = await formulario.registrar();
+      if (ok) cerrarPanelHabitacion();
+    });
+    return;
+  }
+
+  if (h.estado === 'ocupada') {
+    panel.innerHTML = cabecera + `
+      <div class="ph-cuerpo">
+        <div class="desglose">
+          <div class="linea"><span>Placa</span><strong>${escapar(h.placa) || '—'}</strong></div>
+          <div class="linea"><span>Tarifa</span><strong>${escapar(h.tarifa_nombre) || (h.tipo === 'noche' ? 'Noche' : h.horas_contratadas + ' h')}</strong></div>
+          <div class="linea"><span>Salida prevista</span><strong>${formatoFechaHora(h.hora_salida_prevista)}</strong></div>
+          <div class="linea"><span>Tiempo restante</span>
+            <strong data-tipo-contador="restante" data-epoch="${h.salida_prevista_epoch}"></strong></div>
+          <div class="linea"><span>Cobro base</span>
+            ${h.pagado_base ? '<span class="etiqueta verde">Pagado</span>' : '<span class="etiqueta amarilla">Pendiente</span>'}</div>
+        </div>
+      </div>
+      <div class="ph-acciones">
+        <button class="boton bloque" id="ph-gestionar">${icono('carro', 15)} Gestionar estancia</button>
+        <button class="boton secundario bloque" id="ph-pedido">${icono('copa', 15)} Agregar pedido</button>
+        <button class="boton peligro bloque" id="ph-salida">Finalizar estancia</button>
+      </div>`;
+    const estancia = { id: h.estancia_id, habitacion_nombre: h.nombre, estancia_id: h.estancia_id };
+    panel.querySelector('#ph-gestionar').addEventListener('click', () => modalEstancia(h));
+    panel.querySelector('#ph-pedido').addEventListener('click', () => modalPedidos(estancia));
+    panel.querySelector('#ph-salida').addEventListener('click', () => modalSalida(h.estancia_id));
+    actualizarContadores();
+    return;
+  }
+
+  if (h.estado === 'limpieza') {
+    panel.innerHTML = cabecera + `
+      <div class="ph-cuerpo">
+        <div class="desglose">
+          <div class="linea"><span>En limpieza desde hace</span>
+            <strong>${formatoMinutos(h.minutos_limpieza || 0)}</strong></div>
+        </div>
+        <p class="ayuda">Cuando la habitación esté lista, márquela como limpia para que vuelva a estar disponible.</p>
+      </div>
+      <button class="boton bloque" id="ph-limpia">${icono('check', 15)} Marcar como limpia</button>`;
+    panel.querySelector('#ph-limpia').addEventListener('click', async () => {
+      const respuesta = await apiPost(`/habitaciones/${h.id}/limpia`);
+      avisoRespuesta(respuesta);
+      if (respuesta.success) { cerrarPanelHabitacion(); refrescarVistaOperativa(); }
+    });
+    return;
+  }
+
+  // Reservada
+  panel.innerHTML = cabecera + `
+    <div class="ph-cuerpo">
+      <div class="desglose">
+        <div class="linea"><span>Llegada prevista</span>
+          <strong>${h.reserva_fecha_hora ? formatoFechaHora(h.reserva_fecha_hora) : '—'}</strong></div>
+        <div class="linea"><span>Placa</span><strong>${h.reserva_placa ? escapar(h.reserva_placa) : '—'}</strong></div>
+      </div>
+    </div>
+    <button class="boton bloque" id="ph-reserva">${icono('calendario', 15)} Gestionar reserva</button>`;
+  panel.querySelector('#ph-reserva').addEventListener('click', () => modalReservaHabitacion(h));
+}
+
+/** Acción al tocar una tarjeta cuando no hay panel (teléfonos). */
 function accionHabitacion(habitacion) {
   // La limpieza siempre está disponible; el resto exige caja abierta.
   if (habitacion.estado === 'limpieza') return modalLimpieza(habitacion);

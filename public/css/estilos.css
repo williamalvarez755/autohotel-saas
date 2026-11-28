@@ -129,6 +129,15 @@
   --sombra-3: 0 28px 70px -22px rgba(3, 7, 18, 0.85);
   --anillo-foco: 0 0 0 3px rgba(46, 107, 230, 0.32);
   --sombra-flotante: var(--sombra-3);
+  /* Bloques de estado: color plano, sin transparencias */
+  --bloque-verde: #1E4435;
+  --bloque-verde-texto: #8FE0B8;
+  --bloque-rojo: #4A2823;
+  --bloque-rojo-texto: #F5ABA4;
+  --bloque-ambar: #46381C;
+  --bloque-ambar-texto: #F0CE8E;
+  --bloque-morado: #322C54;
+  --bloque-morado-texto: #BDB7F2;
   --lateral-ancho: 246px;
 }
 
@@ -170,6 +179,16 @@ html[data-tema="claro"] {
 
   /* En claro NO se usan sombras: ensucian sobre fondo claro. La
      separación la da el borde (más marcado) y el propio vidrio. */
+  /* Bloques de estado en claro: tonos pastel planos */
+  --bloque-verde: #D4F2E1;
+  --bloque-verde-texto: #16573C;
+  --bloque-rojo: #FBDCD8;
+  --bloque-rojo-texto: #8E3027;
+  --bloque-ambar: #FAEBC9;
+  --bloque-ambar-texto: #78520F;
+  --bloque-morado: #E7E3FA;
+  --bloque-morado-texto: #3E3779;
+
   --sombra-1: none;
   --sombra-2: none;
   --sombra-3: none;
@@ -1062,19 +1081,32 @@ html[data-tema="claro"] .filtro-estado.activo .fe-numero { color: #ffffff; }
   border-radius: 18px;
   padding: 14px;
   cursor: pointer;
-  box-shadow: var(--sombra-2);
-  transition: border-color 0.16s, transform 0.16s, box-shadow 0.2s;
+  box-shadow: none;
+  transition: border-color 0.16s, transform 0.16s;
   --color-estado: var(--texto-suave);
 }
-.tarjeta-habitacion.disponible { --color-estado: var(--verde); }
-.tarjeta-habitacion.ocupada { --color-estado: var(--rojo); }
-.tarjeta-habitacion.limpieza { --color-estado: var(--amarillo); }
-.tarjeta-habitacion.reservada { --color-estado: var(--morado); }
-.tarjeta-habitacion:hover { transform: translateY(-3px); border-color: var(--color-estado); }
-.tarjeta-habitacion.elegida {
-  border-color: var(--color-estado);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-estado) 45%, transparent), var(--sombra-2);
+.tarjeta-habitacion.disponible {
+  --color-estado: var(--verde);
+  --bloque: var(--bloque-verde);
+  --bloque-texto: var(--bloque-verde-texto);
 }
+.tarjeta-habitacion.ocupada {
+  --color-estado: var(--rojo);
+  --bloque: var(--bloque-rojo);
+  --bloque-texto: var(--bloque-rojo-texto);
+}
+.tarjeta-habitacion.limpieza {
+  --color-estado: var(--amarillo);
+  --bloque: var(--bloque-ambar);
+  --bloque-texto: var(--bloque-ambar-texto);
+}
+.tarjeta-habitacion.reservada {
+  --color-estado: var(--morado);
+  --bloque: var(--bloque-morado);
+  --bloque-texto: var(--bloque-morado-texto);
+}
+.tarjeta-habitacion:hover { transform: translateY(-3px); border-color: var(--color-estado); }
+.tarjeta-habitacion.elegida { border-color: var(--color-estado); border-width: 2px; padding: 13px; }
 .tarjeta-habitacion.vacia { opacity: 0.55; }
 
 .ficha-cabecera {
@@ -1103,23 +1135,23 @@ html[data-tema="claro"] .filtro-estado.activo .fe-numero { color: #ffffff; }
 
 /* El nombre, enmarcado: es lo que se busca de un vistazo */
 .ficha-nombre {
-  border: 1.5px solid color-mix(in srgb, var(--color-estado) 45%, transparent);
+  border: none;
   border-radius: 12px;
-  padding: 9px 12px;
+  padding: 11px 13px;
   font-size: 25px;
   font-weight: 800;
   letter-spacing: -0.035em;
   line-height: 1.1;
-  color: var(--texto-fuerte);
-  background: color-mix(in srgb, var(--color-estado) 7%, transparent);
+  background: var(--bloque);
+  color: var(--bloque-texto);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.tarjeta-habitacion.excedida .ficha-nombre { animation: latido-marco 2.4s ease-in-out infinite; }
-@keyframes latido-marco {
-  0%, 100% { border-color: color-mix(in srgb, var(--color-estado) 45%, transparent); }
-  50% { border-color: var(--color-estado); }
+.tarjeta-habitacion.excedida .ficha-nombre { animation: latido-bloque 2.4s ease-in-out infinite; }
+@keyframes latido-bloque {
+  0%, 100% { filter: none; }
+  50% { filter: brightness(1.14); }
 }
 
 .ficha-datos { display: flex; flex-direction: column; gap: 4px; }

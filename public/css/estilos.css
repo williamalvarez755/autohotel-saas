@@ -1993,3 +1993,64 @@ html[data-tema="claro"] .marca-logo {
   .accion-hab { margin: 12px -13px 0 -16px; padding: 10px 13px 10px 16px; }
   .hab-valor { font-size: 23px; }
 }
+
+/* ============================================================
+   COLOR EN LOS ICONOS DEL MENÚ
+   Por FAMILIA, no uno por sección: con once colores distintos
+   el menú se vuelve un arcoíris y deja de guiar. Así el ojo
+   aprende tres zonas — lo que pasa ahora en el hotel, el dinero
+   y el catálogo — y el azul queda reservado al inicio.
+   ============================================================ */
+.enlace-nav .ico { color: var(--texto-suave); transition: color 0.14s; }
+
+/* Panel */
+.enlace-nav[data-seccion="dashboard"] .ico { color: var(--azul); }
+
+/* Operación: lo que ocurre ahora mismo */
+.enlace-nav[data-seccion="tablero"] .ico,
+.enlace-nav[data-seccion="estancias"] .ico,
+.enlace-nav[data-seccion="limpieza"] .ico,
+.enlace-nav[data-seccion="reservas"] .ico { color: var(--verde); }
+
+/* Dinero */
+.enlace-nav[data-seccion="gastos"] .ico,
+.enlace-nav[data-seccion="reportes"] .ico,
+.enlace-nav[data-seccion="caja"] .ico { color: var(--acento-texto); }
+
+/* Catálogo y personas */
+.enlace-nav[data-seccion="inventario"] .ico,
+.enlace-nav[data-seccion="habitaciones"] .ico,
+.enlace-nav[data-seccion="usuarios"] .ico { color: var(--morado); }
+
+/* Panel del proveedor */
+.enlace-nav[data-seccion="propietarios"] .ico { color: var(--azul); }
+.enlace-nav[data-seccion="consultas"] .ico { color: var(--verde); }
+.enlace-nav[data-seccion="respaldos"] .ico { color: var(--morado); }
+.enlace-nav[data-seccion="limpieza"] .ico,
+.enlace-nav[data-seccion="retencion"] .ico { color: var(--acento-texto); }
+
+/* El elemento activo conserva su color, con el fondo marcándolo */
+.enlace-nav.activo .ico { opacity: 1; }
+.enlace-nav:not(.activo) .ico { opacity: 0.82; }
+
+/* ============================================================
+   AJUSTES DE LA TARJETA (pedidos sobre la versión anterior)
+   ============================================================ */
+/* El estado se lee de más lejos */
+.insignia-estado {
+  font-size: 11.5px;
+  padding: 5px 12px 5px 10px;
+  gap: 7px;
+}
+.insignia-estado::before { width: 8px; height: 8px; }
+
+/* El extra ya no es solo un icono suelto: lleva su nombre */
+.hab-extra {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--acento-texto);
+  font-weight: 600;
+  cursor: help;
+}
+.hab-extra .icono-svg { opacity: 0.9; flex-shrink: 0; }

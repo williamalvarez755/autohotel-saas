@@ -18,6 +18,11 @@ Ajustes pedidos por el usuario sobre esa primera versión:
 - **Los extras pasan a ser un icono** (gotas de agua, nuevo en `iconos.js`) en lugar de enumerarlos: el detalle —nombre y precio— aparece al posar el ratón y en el modal de entrada, que es donde se eligen.
 - **El color gana presencia**: el filo lateral pasa de 4 a 7 px y el estado deja de ser un punto suelto para ser un chip con fondo y borde del color, legible a distancia sin pintar la tarjeta entera.
 
+Segunda tanda de ajustes del usuario:
+- **El extra muestra su nombre** junto al icono (`Jacuzzi`, y `+1` cuando hay más de uno): el icono solo se leía demasiado pequeño. El detalle completo con precios sigue en el tooltip.
+- **El chip de estado crece** (11.5 px y punto de 8 px): el verde y el rojo se reconocen de lejos.
+- **Iconos del menú con color por familia**, no uno distinto por sección: azul para el inicio, verde para lo que pasa ahora en el hotel (tablero, estancias, limpieza, reservas), ámbar para el dinero (gastos, reportes, cajas) y violeta para el catálogo y las personas. Con once colores el menú se vuelve un arcoíris y deja de guiar; con tres familias el ojo aprende las zonas.
+
 Archivos: `public/js/app.js`, `public/js/iconos.js`, `public/css/estilos.css`. Verificado en los dos temas y con las tarjetas abriendo sus flujos (entrada y estancia). 259/259 pruebas.
 
 ## 2026-11-30 · v2.12.1 — Vuelta al diseño anterior, con la identidad ByTe

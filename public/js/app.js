@@ -299,7 +299,9 @@ function dibujarTablero() {
       // y en el modal de entrada, que es donde se eligen.
       if ((h.extras || []).length) {
         const detalle = h.extras.map((x) => `${x.nombre} ${formatoQ(x.precio)}`).join(' · ');
-        meta += `<span class="hab-extra" title="Extras: ${escapar(detalle)}">${icono('burbujas', 14)}</span>`;
+        const otros = h.extras.length > 1 ? ` +${h.extras.length - 1}` : '';
+        meta += `<span class="hab-extra" title="Extras: ${escapar(detalle)}">` +
+                `${icono('burbujas', 14)}${escapar(h.extras[0].nombre)}${otros}</span>`;
       }
       accion = 'Registrar entrada';
     } else if (h.estado === 'ocupada') {

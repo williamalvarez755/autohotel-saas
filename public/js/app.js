@@ -258,6 +258,14 @@ async function cargarTablero() {
   dibujarTablero();
 }
 
+/** Texto legible de cada estado (la clave viene en minúsculas). */
+const ESTADO_TEXTO = {
+  disponible: 'Disponible',
+  ocupada: 'Ocupada',
+  limpieza: 'En limpieza',
+  reservada: 'Reservada'
+};
+
 function dibujarTablero() {
   const malla = document.getElementById('malla-habitaciones');
   if (!malla) return;
@@ -270,58 +278,61 @@ function dibujarTablero() {
   const ahora = ahoraServidor();
   malla.innerHTML = App.tablero.map((h) => {
     const excedida = h.estado === 'ocupada' && h.salida_prevista_epoch && ahora > h.salida_prevista_epoch;
-    let cuerpo = '';
+
+    // Cada estado tiene UN dato protagonista: el que decide qué hacer
+    // con esa habitación. El resto es contexto en letra pequeña.
+    let foco = '';
+    let meta = '';
+    let barra = '';
     let accion = '';
+    let etiqueta = '';
 
     if (h.estado === 'disponible') {
-      const chipsTarifas = (h.tarifas || [])
-        .slice(0, 3)
-        .map((t) => `<span class="chip-tarifa">${t.horas}h · <strong>${formatoQ(t.precio)}</strong></span>`)
-        .join('');
-      const chipsExtras = (h.extras || [])
-        .slice(0, 2)
-        .map((x) => `<span class="chip-tarifa extra">＋ ${escapar(x.nombre)} <strong>${formatoQ(x.precio)}</strong></span>`)
-        .join('');
-      cuerpo = `
-        <div class="detalle-hab">
-          <div class="chips-tarifas">
-            ${chipsTarifas || '<span class="chip-tarifa vacia">Sin tarifas</span>'}
-            <span class="chip-tarifa noche">${icono('luna', 12)} <strong>${formatoQ(h.precio_noche)}</strong></span>
-            ${chipsExtras}
-          </div>
-        </div>`;
+      const tarifas = (h.tarifas || []).slice().sort((a, b) => Number(a.precio) - Number(b.precio));
+      const base = tarifas[0];
+      foco = base
+        ? `<span class="hab-valor">${formatoQ(base.precio)}</span><span class="hab-unidad">desde · ${base.horas} h</span>`
+        : `<span class="hab-valor suave">Sin tarifas</span>`;
+      meta = `Noche ${formatoQ(h.precio_noche)}`;
+      // Los extras no se enumeran: un icono basta para saber que los
+      // hay, y el detalle (nombre y precio) aparece al posar el ratón
+      // y en el modal de entrada, que es donde se eligen.
+      if ((h.extras || []).length) {
+        const detalle = h.extras.map((x) => `${x.nombre} ${formatoQ(x.precio)}`).join(' · ');
+        meta += `<span class="hab-extra" title="Extras: ${escapar(detalle)}">${icono('burbujas', 14)}</span>`;
+      }
       accion = 'Registrar entrada';
     } else if (h.estado === 'ocupada') {
-      cuerpo = `
-        <div class="detalle-hab">
-          <div>Placa: <strong>${escapar(h.placa) || '—'}</strong> · ${escapar(h.tarifa_nombre) || (h.tipo === 'noche' ? 'Noche' : h.horas_contratadas + ' h')}</div>
-          ${h.pagado_base ? '' : '<div style="margin-top:4px"><span class="etiqueta amarilla">Cobro base pendiente</span></div>'}
-        </div>
-        <div class="contador" data-tipo-contador="transcurrido" data-epoch="${h.entrada_epoch}">00:00:00</div>
-        <div class="progreso-hab"><span class="progreso-relleno${excedida ? ' completo' : ''}" data-progreso data-inicio="${h.entrada_epoch}" data-fin="${h.salida_prevista_epoch}"></span></div>
-        <div class="limite">Límite ${formatoHora(h.hora_salida_prevista)} · <span data-tipo-contador="restante" data-epoch="${h.salida_prevista_epoch}"></span></div>`;
+      // Lo que importa no es cuánto lleva, sino cuánto le queda
+      foco = `<span class="hab-valor" data-tipo-contador="restante" data-epoch="${h.salida_prevista_epoch}"></span>` +
+             `<span class="hab-unidad">${excedida ? 'de más' : 'restantes'}</span>`;
+      meta = `Sale ${formatoHora(h.hora_salida_prevista)}` +
+             (h.placa ? ` · ${escapar(h.placa)}` : '');
+      barra = `<div class="hab-barra"><span class="progreso-relleno${excedida ? ' completo' : ''}" data-progreso data-inicio="${h.entrada_epoch}" data-fin="${h.salida_prevista_epoch}"></span></div>`;
+      if (!h.pagado_base) etiqueta = '<span class="hab-aviso">Cobro pendiente</span>';
       accion = excedida ? 'Cobrar y finalizar' : 'Gestionar estancia';
     } else if (h.estado === 'limpieza') {
-      cuerpo = `
-        <div class="detalle-hab">En limpieza desde hace</div>
-        <div class="contador">${formatoMinutos(h.minutos_limpieza || 0)}</div>`;
+      foco = `<span class="hab-valor">${formatoMinutos(h.minutos_limpieza || 0)}</span>` +
+             `<span class="hab-unidad">esperando</span>`;
+      meta = 'Lista para preparar';
       accion = 'Marcar como limpia';
     } else if (h.estado === 'reservada') {
-      cuerpo = `
-        <div class="detalle-hab">
-          <div>Reserva: <strong>${h.reserva_fecha_hora ? formatoFechaHora(h.reserva_fecha_hora) : '—'}</strong></div>
-          ${h.reserva_placa ? `<div>Placa: <strong>${escapar(h.reserva_placa)}</strong></div>` : ''}
-        </div>`;
+      foco = `<span class="hab-valor">${h.reserva_fecha_hora ? formatoHora(h.reserva_fecha_hora) : '—'}</span>` +
+             `<span class="hab-unidad">llega</span>`;
+      meta = h.reserva_fecha_hora ? formatoFecha(h.reserva_fecha_hora) : 'Sin fecha';
+      if (h.reserva_placa) meta += ` · ${escapar(h.reserva_placa)}`;
       accion = 'Gestionar reserva';
     }
 
     return `
       <div class="tarjeta-habitacion ${h.estado} ${excedida ? 'excedida' : ''}" data-habitacion="${h.id}">
-        <div class="cabecera-hab">
+        <div class="hab-top">
           <span class="nombre-hab">${escapar(h.nombre)}</span>
-          <span class="insignia-estado">${h.estado}</span>
+          <span class="insignia-estado">${excedida ? 'Excedida' : ESTADO_TEXTO[h.estado] || h.estado}</span>
         </div>
-        <div class="cuerpo-hab">${cuerpo}</div>
+        <div class="hab-foco">${foco}</div>
+        <div class="hab-meta">${meta}${etiqueta}</div>
+        ${barra}
         <div class="accion-hab"><span>${accion}</span>${icono('flecha', 14)}</div>
       </div>`;
   }).join('');

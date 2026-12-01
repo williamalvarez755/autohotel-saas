@@ -1780,3 +1780,216 @@ html[data-tema="claro"] .marca-logo {
   background-image: url('/img/isotipo.png');
 }
 .marca-logo svg { display: none; }
+
+/* ============================================================
+   TARJETAS DE HABITACIÓN (rediseño)
+   Una tarjeta responde tres preguntas en orden: cuál es, cómo
+   está y qué pasa con ella ahora. Por eso el nombre manda, el
+   estado va en una etiqueta discreta y el DATO PROTAGONISTA
+   cambia según el estado: lo que queda de tiempo si está
+   ocupada, el precio de entrada si está libre, los minutos
+   esperando si está en limpieza, la hora de llegada si está
+   reservada. El color solo marca el borde izquierdo: informa
+   sin pintar la pantalla.
+   ============================================================ */
+.malla-habitaciones {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(236px, 1fr));
+  gap: 14px;
+}
+
+.tarjeta-habitacion {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  min-height: 0;
+  padding: 15px 16px 0 19px;
+  border-radius: 14px;
+  border: 1px solid var(--borde);
+  background: var(--tarjeta);
+  overflow: hidden;
+  box-shadow: var(--sombra-1);
+  transition: border-color 0.16s, transform 0.16s, box-shadow 0.18s;
+  --tono: var(--texto-suave);
+}
+.tarjeta-habitacion.disponible {
+  --tono: var(--verde);
+  --tono-tinta: var(--verde-tinta);
+  --tono-borde: rgba(34, 197, 94, 0.3);
+}
+.tarjeta-habitacion.ocupada {
+  --tono: var(--rojo);
+  --tono-tinta: var(--rojo-tinta);
+  --tono-borde: rgba(239, 68, 68, 0.3);
+}
+.tarjeta-habitacion.limpieza {
+  --tono: var(--amarillo);
+  --tono-tinta: var(--amarillo-tinta);
+  --tono-borde: rgba(245, 158, 11, 0.3);
+}
+.tarjeta-habitacion.reservada {
+  --tono: var(--morado);
+  --tono-tinta: var(--morado-tinta);
+  --tono-borde: rgba(139, 92, 246, 0.32);
+}
+
+/* El estado vive en una barra lateral fina, no en un bloque */
+.tarjeta-habitacion::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 7px;
+  height: auto;          /* anula el filo superior del diseño previo */
+  right: auto;
+  border-radius: 0;
+  background: var(--tono);
+}
+.tarjeta-habitacion::after { display: none; }
+.tarjeta-habitacion:hover {
+  transform: translateY(-2px);
+  border-color: var(--borde-fuerte);
+  box-shadow: var(--sombra-2);
+}
+.tarjeta-habitacion.vacia { opacity: 0.55; }
+
+/* ---------- Identificación ---------- */
+.hab-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.nombre-hab {
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--texto-fuerte);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.insignia-estado {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: none;
+  color: var(--tono);
+  background: var(--tono-tinta);
+  border: 1px solid var(--tono-borde);
+  border-radius: 999px;
+  padding: 4px 10px 4px 8px;
+}
+.insignia-estado::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--tono);
+  flex-shrink: 0;
+}
+
+/* ---------- El dato que decide la acción ---------- */
+.hab-foco {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  margin-bottom: 5px;
+  min-height: 31px;
+}
+.hab-valor {
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 1;
+  color: var(--texto-fuerte);
+  font-variant-numeric: tabular-nums;
+}
+.hab-valor.suave { font-size: 16px; color: var(--texto-suave); font-weight: 600; }
+.hab-unidad { font-size: 12px; color: var(--texto-suave); font-weight: 500; }
+.tarjeta-habitacion.excedida .hab-valor,
+.tarjeta-habitacion.excedida .hab-unidad { color: var(--rojo); }
+/* El contador excedido ya viene marcado por el ticker */
+.hab-valor.excedido { color: var(--rojo); }
+
+.hab-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 12.3px;
+  color: var(--texto-suave);
+  min-height: 18px;
+}
+.hab-extra {
+  display: inline-flex;
+  align-items: center;
+  color: var(--acento-texto);
+  cursor: help;
+}
+.hab-extra .icono-svg { opacity: 0.85; }
+.hab-aviso {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--amarillo);
+  background: var(--amarillo-tinta);
+  border-radius: 6px;
+  padding: 2px 7px;
+}
+
+/* ---------- Progreso del tiempo contratado ---------- */
+.hab-barra {
+  height: 3px;
+  border-radius: 999px;
+  background: var(--gris-tinta);
+  overflow: hidden;
+  margin-top: 12px;
+}
+.hab-barra span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--tono);
+  transition: width 0.9s linear;
+}
+.hab-barra .progreso-relleno.completo { background: var(--rojo); }
+
+/* ---------- La acción, al pie ---------- */
+.accion-hab {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 14px -16px 0 -19px;
+  padding: 11px 16px 11px 19px;
+  border-top: 1px solid var(--borde-suave);
+  color: var(--tono);
+  font-size: 12.8px;
+  font-weight: 600;
+  transition: background 0.16s;
+}
+.accion-hab .icono-svg { opacity: 0.7; transition: transform 0.18s, opacity 0.18s; }
+.tarjeta-habitacion:hover .accion-hab { background: var(--gris-tinta); }
+.tarjeta-habitacion:hover .accion-hab .icono-svg { transform: translateX(3px); opacity: 1; }
+
+/* Una habitación pasada de hora se nota sin gritar */
+.tarjeta-habitacion.excedida { border-color: var(--rojo-borde); }
+.tarjeta-habitacion.excedida::before { animation: pulso-borde 2.4s ease-in-out infinite; }
+@keyframes pulso-borde {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+
+@media (max-width: 640px) {
+  .malla-habitaciones { grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 11px; }
+  .tarjeta-habitacion { padding: 13px 13px 0 16px; }
+  .accion-hab { margin: 12px -13px 0 -16px; padding: 10px 13px 10px 16px; }
+  .hab-valor { font-size: 23px; }
+}

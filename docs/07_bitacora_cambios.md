@@ -4,6 +4,22 @@ Registro de cambios mayores del sistema. Cada entrada documenta QUÉ cambió, PO
 
 ---
 
+## 2026-11-30 · v2.13 — Tarjetas del tablero, rediseñadas
+
+Rediseño solo de las tarjetas del tablero, sobre la base sencilla de v2.12. Tres problemas del diseño anterior y lo que se hizo con cada uno:
+
+- **Una habitación libre mostraba cuatro chips de precios.** Es ruido: la tarifa se elige al registrar la entrada, no desde el tablero. Ahora muestra un único precio de referencia (`Q 125.00 · desde 3 h`) y el de la noche en letra pequeña.
+- **Una habitación ocupada mostraba el tiempo TRANSCURRIDO en grande**, cuando el dato que decide la acción es cuánto le **queda** (o cuánto se pasó). Se invirtió: el restante es ahora el dato protagonista, en rojo cuando excede.
+- **El estado se repetía tres veces** (color, texto en minúsculas y acción). Ahora hay una sola etiqueta.
+
+Cada estado tiene así **un dato protagonista**: tiempo restante si está ocupada, precio de entrada si está libre, minutos esperando si está en limpieza y hora de llegada si está reservada. Debajo, una línea de contexto (hora de salida, placa, noche) y la acción al pie con su flecha.
+
+Ajustes pedidos por el usuario sobre esa primera versión:
+- **Los extras pasan a ser un icono** (gotas de agua, nuevo en `iconos.js`) en lugar de enumerarlos: el detalle —nombre y precio— aparece al posar el ratón y en el modal de entrada, que es donde se eligen.
+- **El color gana presencia**: el filo lateral pasa de 4 a 7 px y el estado deja de ser un punto suelto para ser un chip con fondo y borde del color, legible a distancia sin pintar la tarjeta entera.
+
+Archivos: `public/js/app.js`, `public/js/iconos.js`, `public/css/estilos.css`. Verificado en los dos temas y con las tarjetas abriendo sus flujos (entrada y estancia). 259/259 pruebas.
+
 ## 2026-11-30 · v2.12.1 — Vuelta al diseño anterior, con la identidad ByTe
 
 El usuario decidió **descartar el rediseño** de las versiones v3.0 a v3.3 (sistema "Cristal", tablero con panel lateral y fichas de colores) y volver a la interfaz anterior, más sencilla. Las entradas v3.x se conservan abajo como registro de lo que se probó y por qué se descartó.

@@ -39,6 +39,7 @@ const ICONOS = {
   menos: '<path d="M5 12h14"/>',
   flecha: '<path d="M5 12h14"/><path d="m13 6 6 6-6 6"/>',
   x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+  burbujas: '<path d="M12 3c2 2.6 3.1 4.4 3.1 6.1a3.1 3.1 0 0 1-6.2 0C8.9 7.4 10 5.6 12 3z"/><path d="M3 15c1.2 1.1 2.4 1.1 3.6 0s2.4-1.1 3.6 0 2.4 1.1 3.6 0 2.4-1.1 3.6 0 2.4 1.1 3.6 0"/><path d="M3 19c1.2 1.1 2.4 1.1 3.6 0s2.4-1.1 3.6 0 2.4 1.1 3.6 0 2.4-1.1 3.6 0 2.4 1.1 3.6 0"/>',
   menu: '<path d="M4 7h16"/><path d="M4 12h16"/><path d="M4 17h16"/>',
   edificio: '<path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18"/><path d="M2 22h20"/><path d="M10 6h1"/><path d="M13 6h1"/><path d="M10 10h1"/><path d="M13 10h1"/><path d="M10 14h1"/><path d="M13 14h1"/><path d="M10 18h4"/>',
   llave: '<circle cx="7.5" cy="15.5" r="4.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3"/>',

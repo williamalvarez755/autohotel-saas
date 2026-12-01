@@ -174,7 +174,7 @@ function imprimirReporte(titulo, columnas, tipos, filas) {
   zona.innerHTML = `
     <div class="cabecera-impresion">
       <h1>${escapar(titulo)}</h1>
-      <div class="meta-impresion">AutoHoteles ByTe · Generado el ${formatoFechaHora(new Date().toISOString().slice(0, 19).replace('T', ' '))} · ${filas.length} registro(s)</div>
+      <div class="meta-impresion">AutoHotel · Generado el ${formatoFechaHora(new Date().toISOString().slice(0, 19).replace('T', ' '))} · ${filas.length} registro(s)</div>
     </div>
     <table class="tabla-impresion">
       <thead><tr>${columnas.map((c) => `<th>${escapar(etiquetaColumna(c))}</th>`).join('')}</tr></thead>

@@ -49,7 +49,6 @@ function ahoraServidor() {
 
   construirSelectorHotel();
   construirNavegacion();
-  activarMenuUsuario();
 
   document.getElementById('boton-salir').addEventListener('click', async () => {
     await apiPost('/auth/logout');
@@ -122,48 +121,28 @@ function construirSelectorHotel() {
 // Navegación
 // ============================================================
 const SECCIONES = [
-  // Agrupación por INTENCIÓN del usuario, no por tipo de dato:
-  // qué hago ahora (Recepción), cuánto entra y sale (Dinero) y
-  // cómo está configurado el hotel (Configuración).
-  { id: 'dashboard',    icono: 'inicio',     texto: 'Inicio',            soloDueno: true,  grupo: null,
-    sub: 'Resumen del día' },
-  { id: 'tablero',      icono: 'cama',       texto: 'Tablero',           soloDueno: false, grupo: 'Recepción',
-    sub: 'Estado de las habitaciones en tiempo real' },
-  { id: 'estancias',    icono: 'carro',      texto: 'Estancias',         soloDueno: false, grupo: 'Recepción',
-    sub: 'Clientes dentro del hotel' },
-  { id: 'reservas',     icono: 'calendario', texto: 'Reservas',          soloDueno: false, grupo: 'Recepción',
-    sub: 'Habitaciones apartadas' },
-  { id: 'limpieza',     icono: 'limpieza',   texto: 'Limpieza',          soloDueno: false, grupo: 'Recepción',
-    sub: 'Habitaciones por preparar' },
-  { id: 'gastos',       icono: 'recibo',     texto: 'Gastos',            soloDueno: false, grupo: 'Dinero',
-    sub: 'Retiros de efectivo con su justificación' },
-  { id: 'caja',         icono: 'caja',       texto: 'Historial de caja', soloDueno: true,  grupo: 'Dinero',
-    sub: 'Turnos, arqueos y descuadres' },
-  { id: 'reportes',     icono: 'grafica',    texto: 'Reportes',          soloDueno: true,  grupo: 'Dinero',
-    sub: 'Ingresos y desempeño del hotel' },
-  { id: 'inventario',   icono: 'paquete',    texto: 'Inventario',        soloDueno: false, grupo: 'Configuración',
-    sub: 'Productos, existencias y movimientos' },
-  { id: 'habitaciones', icono: 'puerta',     texto: 'Habitaciones',      soloDueno: true,  grupo: 'Configuración',
-    sub: 'Habitaciones, tarifas y extras' },
-  { id: 'usuarios',     icono: 'usuarios',   texto: 'Trabajadores',      soloDueno: true,  grupo: 'Configuración',
-    sub: 'Personal con acceso al sistema' }
+  { id: 'dashboard',    icono: 'inicio',     texto: 'Inicio',       soloDueno: true,  grupo: 'Panel' },
+  { id: 'tablero',      icono: 'cama',       texto: 'Tablero',      soloDueno: false, grupo: 'Operación' },
+  { id: 'estancias',    icono: 'carro',      texto: 'Estancias',    soloDueno: false, grupo: 'Operación' },
+  { id: 'limpieza',     icono: 'limpieza',   texto: 'Limpieza',     soloDueno: false, grupo: 'Operación' },
+  { id: 'reservas',     icono: 'calendario', texto: 'Reservas',     soloDueno: false, grupo: 'Operación' },
+  { id: 'inventario',   icono: 'paquete',    texto: 'Inventario',   soloDueno: false, grupo: 'Gestión' },
+  { id: 'gastos',       icono: 'recibo',     texto: 'Gastos',       soloDueno: false, grupo: 'Gestión' },
+  { id: 'reportes',     icono: 'grafica',    texto: 'Reportes',     soloDueno: true,  grupo: 'Gestión' },
+  { id: 'caja',         icono: 'caja',       texto: 'Cajas',        soloDueno: true,  grupo: 'Gestión' },
+  { id: 'usuarios',     icono: 'usuarios',   texto: 'Usuarios',     soloDueno: true,  grupo: 'Gestión' },
+  { id: 'habitaciones', icono: 'puerta',     texto: 'Habitaciones', soloDueno: true,  grupo: 'Gestión' }
 ];
 
 function construirNavegacion() {
   const nav = document.getElementById('navegacion');
   const visibles = SECCIONES.filter((s) => !s.soloDueno || App.esDueno);
 
-  // Marca del producto (logo real, cambia solo según el tema)
-  const piezas = [`
-    <div class="marca">
-      <span class="marca-logo" aria-hidden="true"></span>
-      <span class="texto-marca">AutoHoteles<span>ByTe</span></span>
-    </div>`];
-
-  // Enlaces agrupados por intención (Recepción / Dinero / Configuración)
+  // Enlaces agrupados con título de sección (Panel / Operación / Gestión)
   let grupoAnterior = null;
+  const piezas = [];
   visibles.forEach((s) => {
-    if (s.grupo && s.grupo !== grupoAnterior) {
+    if (s.grupo !== grupoAnterior) {
       piezas.push(`<div class="grupo-nav">${s.grupo}</div>`);
       grupoAnterior = s.grupo;
     }
@@ -214,15 +193,6 @@ function mostrarSeccion(id) {
   document.querySelectorAll('.enlace-nav').forEach((b) => {
     b.classList.toggle('activo', b.dataset.seccion === id);
   });
-  // La barra superior dice SIEMPRE dónde está el usuario y para qué sirve
-  const ficha = SECCIONES.find((s) => s.id === id);
-  if (ficha) {
-    document.getElementById('titulo-seccion').textContent = ficha.texto;
-    document.getElementById('subtitulo-seccion').textContent = ficha.sub || '';
-  }
-  // Al cambiar de sección se vuelve arriba: si no, la nueva
-  // pantalla aparece a media altura y parece vacía.
-  window.scrollTo({ top: 0, behavior: 'auto' });
   CARGADORES[id]();
 }
 
@@ -260,86 +230,37 @@ function actualizarContadores() {
 // ============================================================
 // Tablero de habitaciones
 // ============================================================
-// TABLERO DE HABITACIONES
-// Tres piezas: una cinta de contadores que además filtra, la
-// rejilla de fichas y un panel lateral donde se opera la
-// habitación elegida sin abrir ventanas. En pantallas angostas
-// el panel no cabe, así que ahí se sigue usando el modal.
-// ============================================================
-
-/** Cómo se presenta cada estado: texto legible e icono propio. */
-const FICHA_ESTADO = {
-  disponible: { texto: 'Disponible', icono: 'cama' },
-  ocupada:    { texto: 'Ocupada',    icono: 'carro' },
-  limpieza:   { texto: 'Limpieza',   icono: 'limpieza' },
-  reservada:  { texto: 'Reservada',  icono: 'calendario' }
-};
-
-const FILTROS_TABLERO = [
-  { id: 'todas',       texto: 'Todas',       color: 'var(--texto-suave)' },
-  { id: 'disponible',  texto: 'Disponibles', color: 'var(--verde)' },
-  { id: 'ocupada',     texto: 'Ocupadas',    color: 'var(--rojo)' },
-  { id: 'limpieza',    texto: 'En limpieza', color: 'var(--amarillo)' },
-  { id: 'reservada',   texto: 'Reservadas',  color: 'var(--morado)' }
-];
-
-/** ¿Hay espacio para el panel lateral? (si no, se usa el modal) */
-function hayPanelLateral() {
-  return window.matchMedia('(min-width: 1180px)').matches;
-}
-
 async function cargarTablero() {
   const respuesta = await api('/habitaciones');
   if (!respuesta.success) return avisoRespuesta(respuesta);
 
   App.tablero = respuesta.data.habitaciones;
   App.deltaReloj = respuesta.data.ahora_epoch - Date.now();
-  if (!App.filtroTablero) App.filtroTablero = 'todas';
 
   const seccion = document.getElementById('seccion-tablero');
   seccion.innerHTML = `
-    <div class="cinta-estado">
-      <span class="en-vivo"><span class="punto-vivo"></span>En vivo</span>
-      <span class="suave" id="reloj-tablero"></span>
+    <div class="encabezado-seccion">
+      <div>
+        <h2>Tablero de habitaciones</h2>
+        <div class="sub">Toque una habitación para operar · se actualiza solo</div>
+      </div>
       <button class="boton secundario chico" id="refrescar-tablero">${icono('refrescar', 14)} Actualizar</button>
     </div>
-
-    <div class="filtros-tablero" id="filtros-tablero"></div>
-
-    <div class="tablero-split">
-      <div>
-        <div class="encabezado-seccion" style="margin-bottom:12px">
-          <div>
-            <h2>Habitaciones</h2>
-            <div class="sub">Toque una habitación para ver qué puede hacer</div>
-          </div>
-        </div>
-        <div class="malla-habitaciones" id="malla-habitaciones"></div>
-      </div>
-      <aside class="panel-habitacion" id="panel-habitacion"></aside>
-    </div>`;
+    <div class="leyenda">
+      <span><span class="punto" style="background:var(--verde)"></span>Disponible</span>
+      <span><span class="punto" style="background:var(--rojo)"></span>Ocupada</span>
+      <span><span class="punto" style="background:var(--amarillo)"></span>Limpieza</span>
+      <span><span class="punto" style="background:var(--morado)"></span>Reservada</span>
+    </div>
+    <div class="malla-habitaciones" id="malla-habitaciones"></div>`;
 
   document.getElementById('refrescar-tablero').addEventListener('click', cargarTablero);
   dibujarTablero();
-  pintarRelojTablero();
-}
-
-/** Fecha y hora en vivo de la cinta superior. */
-function pintarRelojTablero() {
-  const caja = document.getElementById('reloj-tablero');
-  if (!caja) return;
-  const d = new Date(ahoraServidor());
-  const dias = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
-  const meses = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
-  caja.textContent = `${dias[d.getDay()]} ${d.getDate()} ${meses[d.getMonth()]} · ` +
-    `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 }
 
 function dibujarTablero() {
   const malla = document.getElementById('malla-habitaciones');
   if (!malla) return;
-
-  dibujarFiltrosTablero();
 
   if (!App.tablero.length) {
     malla.innerHTML = '<div class="vacio" style="grid-column:1/-1"><span class="ico">' + icono('puerta', 26) + '</span>No hay habitaciones. El dueño puede crearlas en la sección Habitaciones.</div>';
@@ -347,206 +268,74 @@ function dibujarTablero() {
   }
 
   const ahora = ahoraServidor();
-  const visibles = App.filtroTablero === 'todas'
-    ? App.tablero
-    : App.tablero.filter((h) => h.estado === App.filtroTablero);
-
-  if (!visibles.length) {
-    malla.innerHTML = '<div class="vacio" style="grid-column:1/-1"><span class="ico">' + icono('lupa', 24) + '</span>Ninguna habitación en este estado</div>';
-    return;
-  }
-
-  malla.innerHTML = visibles.map((h) => {
+  malla.innerHTML = App.tablero.map((h) => {
     const excedida = h.estado === 'ocupada' && h.salida_prevista_epoch && ahora > h.salida_prevista_epoch;
-    const ficha = FICHA_ESTADO[h.estado] || { texto: h.estado, icono: 'puerta' };
-    let detalle = '';
+    let cuerpo = '';
+    let accion = '';
 
     if (h.estado === 'disponible') {
-      const tarifa = (h.tarifas || [])[0];
-      detalle = `
-        ${tarifa ? `<div class="dato-ficha"><strong>${formatoQ(tarifa.precio)}</strong> · ${tarifa.horas} h</div>` : ''}
-        <div class="dato-ficha suave">${formatoQ(h.precio_noche)} · noche</div>
-        ${(h.extras || []).length ? `<div class="dato-ficha extra-ficha">+ ${escapar(h.extras[0].nombre)} ${formatoQ(h.extras[0].precio)}</div>` : ''}`;
+      const chipsTarifas = (h.tarifas || [])
+        .slice(0, 3)
+        .map((t) => `<span class="chip-tarifa">${t.horas}h · <strong>${formatoQ(t.precio)}</strong></span>`)
+        .join('');
+      const chipsExtras = (h.extras || [])
+        .slice(0, 2)
+        .map((x) => `<span class="chip-tarifa extra">＋ ${escapar(x.nombre)} <strong>${formatoQ(x.precio)}</strong></span>`)
+        .join('');
+      cuerpo = `
+        <div class="detalle-hab">
+          <div class="chips-tarifas">
+            ${chipsTarifas || '<span class="chip-tarifa vacia">Sin tarifas</span>'}
+            <span class="chip-tarifa noche">${icono('luna', 12)} <strong>${formatoQ(h.precio_noche)}</strong></span>
+            ${chipsExtras}
+          </div>
+        </div>`;
+      accion = 'Registrar entrada';
     } else if (h.estado === 'ocupada') {
-      detalle = `
-        <div class="dato-ficha"><strong>Sale ${formatoHora(h.hora_salida_prevista)}</strong></div>
-        <div class="dato-ficha ${excedida ? 'vencido' : 'suave'}" data-tipo-contador="restante" data-epoch="${h.salida_prevista_epoch}"></div>
-        <div class="progreso-hab"><span class="progreso-relleno${excedida ? ' completo' : ''}" data-progreso data-inicio="${h.entrada_epoch}" data-fin="${h.salida_prevista_epoch}"></span></div>`;
+      cuerpo = `
+        <div class="detalle-hab">
+          <div>Placa: <strong>${escapar(h.placa) || '—'}</strong> · ${escapar(h.tarifa_nombre) || (h.tipo === 'noche' ? 'Noche' : h.horas_contratadas + ' h')}</div>
+          ${h.pagado_base ? '' : '<div style="margin-top:4px"><span class="etiqueta amarilla">Cobro base pendiente</span></div>'}
+        </div>
+        <div class="contador" data-tipo-contador="transcurrido" data-epoch="${h.entrada_epoch}">00:00:00</div>
+        <div class="progreso-hab"><span class="progreso-relleno${excedida ? ' completo' : ''}" data-progreso data-inicio="${h.entrada_epoch}" data-fin="${h.salida_prevista_epoch}"></span></div>
+        <div class="limite">Límite ${formatoHora(h.hora_salida_prevista)} · <span data-tipo-contador="restante" data-epoch="${h.salida_prevista_epoch}"></span></div>`;
+      accion = excedida ? 'Cobrar y finalizar' : 'Gestionar estancia';
     } else if (h.estado === 'limpieza') {
-      detalle = `
-        <div class="dato-ficha"><strong>En limpieza</strong></div>
-        <div class="dato-ficha suave">desde hace ${formatoMinutos(h.minutos_limpieza || 0)}</div>`;
+      cuerpo = `
+        <div class="detalle-hab">En limpieza desde hace</div>
+        <div class="contador">${formatoMinutos(h.minutos_limpieza || 0)}</div>`;
+      accion = 'Marcar como limpia';
     } else if (h.estado === 'reservada') {
-      detalle = `
-        <div class="dato-ficha"><strong>Llega ${h.reserva_fecha_hora ? formatoHora(h.reserva_fecha_hora) : '—'}</strong></div>
-        <div class="dato-ficha suave">${h.reserva_placa ? escapar(h.reserva_placa) : 'sin placa'}</div>`;
+      cuerpo = `
+        <div class="detalle-hab">
+          <div>Reserva: <strong>${h.reserva_fecha_hora ? formatoFechaHora(h.reserva_fecha_hora) : '—'}</strong></div>
+          ${h.reserva_placa ? `<div>Placa: <strong>${escapar(h.reserva_placa)}</strong></div>` : ''}
+        </div>`;
+      accion = 'Gestionar reserva';
     }
 
     return `
-      <button class="tarjeta-habitacion ${h.estado} ${excedida ? 'excedida' : ''} ${App.habitacionElegida === h.id ? 'elegida' : ''}"
-              data-habitacion="${h.id}">
-        <div class="ficha-cabecera">
-          <span class="ficha-estado">${excedida ? 'Excedida' : ficha.texto}</span>
-          <span class="ficha-tipo">${icono(ficha.icono, 13)}</span>
+      <div class="tarjeta-habitacion ${h.estado} ${excedida ? 'excedida' : ''}" data-habitacion="${h.id}">
+        <div class="cabecera-hab">
+          <span class="nombre-hab">${escapar(h.nombre)}</span>
+          <span class="insignia-estado">${h.estado}</span>
         </div>
-        <div class="ficha-nombre">${escapar(h.nombre)}</div>
-        <div class="ficha-datos">${detalle}</div>
-      </button>`;
+        <div class="cuerpo-hab">${cuerpo}</div>
+        <div class="accion-hab"><span>${accion}</span>${icono('flecha', 14)}</div>
+      </div>`;
   }).join('');
 
   malla.querySelectorAll('[data-habitacion]').forEach((tarjeta) => {
     tarjeta.addEventListener('click', () => {
       const habitacion = App.tablero.find((x) => x.id === Number(tarjeta.dataset.habitacion));
-      if (habitacion) elegirHabitacion(habitacion);
+      if (habitacion) accionHabitacion(habitacion);
     });
   });
-
-  // El panel se refresca con los datos nuevos si sigue abierto
-  if (App.habitacionElegida) {
-    const vigente = App.tablero.find((h) => h.id === App.habitacionElegida);
-    if (vigente) pintarPanelHabitacion(vigente);
-    else cerrarPanelHabitacion();
-  }
   actualizarContadores();
 }
 
-/** Cinta de contadores: además de informar, filtra la rejilla. */
-function dibujarFiltrosTablero() {
-  const caja = document.getElementById('filtros-tablero');
-  if (!caja) return;
-  const total = App.tablero.length;
-  caja.innerHTML = FILTROS_TABLERO.map((f) => {
-    const n = f.id === 'todas' ? total : App.tablero.filter((h) => h.estado === f.id).length;
-    return `
-      <button class="filtro-estado ${App.filtroTablero === f.id ? 'activo' : ''}" data-filtro="${f.id}">
-        <span class="fe-titulo"><span class="punto" style="background:${f.color}"></span>${f.texto}</span>
-        <span class="fe-numero">${n}</span>
-      </button>`;
-  }).join('');
-
-  caja.querySelectorAll('[data-filtro]').forEach((b) => {
-    b.addEventListener('click', () => {
-      App.filtroTablero = b.dataset.filtro;
-      dibujarTablero();
-    });
-  });
-}
-
-/** Al tocar una habitación: panel lateral si cabe, modal si no. */
-function elegirHabitacion(habitacion) {
-  if (!hayPanelLateral()) return accionHabitacion(habitacion);
-  App.habitacionElegida = habitacion.id;
-  document.querySelectorAll('.tarjeta-habitacion').forEach((t) => {
-    t.classList.toggle('elegida', Number(t.dataset.habitacion) === habitacion.id);
-  });
-  pintarPanelHabitacion(habitacion);
-}
-
-function cerrarPanelHabitacion() {
-  App.habitacionElegida = null;
-  const panel = document.getElementById('panel-habitacion');
-  if (panel) panel.innerHTML = '';
-  document.querySelectorAll('.tarjeta-habitacion.elegida').forEach((t) => t.classList.remove('elegida'));
-}
-
-/** Contenido del panel según el estado de la habitación. */
-function pintarPanelHabitacion(h) {
-  const panel = document.getElementById('panel-habitacion');
-  if (!panel) return;
-  const ficha = FICHA_ESTADO[h.estado] || { texto: h.estado };
-  const cabecera = `
-    <div class="ph-cabecera">
-      <div>
-        <div class="ph-etiqueta">Habitación</div>
-        <div class="ph-nombre">${escapar(h.nombre)}</div>
-      </div>
-      <span class="etiqueta ${h.estado === 'disponible' ? 'verde' : (h.estado === 'ocupada' ? 'roja' : (h.estado === 'limpieza' ? 'amarilla' : 'morada'))}">${ficha.texto}</span>
-    </div>`;
-
-  if (h.estado === 'disponible') {
-    if (!puedeRecibirEntrada(h)) {
-      panel.innerHTML = cabecera + `<div class="vacio" style="padding:20px">Esta habitación todavía no tiene tarifas. El dueño puede definirlas en la sección Habitaciones.</div>`;
-      return;
-    }
-    const sinCaja = !App.caja && !App.esDueno;
-    panel.innerHTML = cabecera +
-      `<div class="ph-cuerpo">${htmlFormularioEntrada(h, null)}</div>` +
-      (sinCaja ? `
-      <div class="aviso-caja">
-        <span>Abra la caja para poder cobrar.</span>
-        <button class="boton chico" id="ph-abrir-caja">Abrir caja</button>
-      </div>` : '') +
-      `<button class="boton bloque" id="ph-registrar">Registrar entrada</button>`;
-
-    const formulario = activarFormularioEntrada(panel, h, null);
-    const abrir = panel.querySelector('#ph-abrir-caja');
-    if (abrir) abrir.addEventListener('click', modalAbrirCaja);
-    panel.querySelector('#ph-registrar').addEventListener('click', async () => {
-      if (!requiereCaja()) return;
-      const ok = await formulario.registrar();
-      if (ok) cerrarPanelHabitacion();
-    });
-    return;
-  }
-
-  if (h.estado === 'ocupada') {
-    panel.innerHTML = cabecera + `
-      <div class="ph-cuerpo">
-        <div class="desglose">
-          <div class="linea"><span>Placa</span><strong>${escapar(h.placa) || '—'}</strong></div>
-          <div class="linea"><span>Tarifa</span><strong>${escapar(h.tarifa_nombre) || (h.tipo === 'noche' ? 'Noche' : h.horas_contratadas + ' h')}</strong></div>
-          <div class="linea"><span>Salida prevista</span><strong>${formatoFechaHora(h.hora_salida_prevista)}</strong></div>
-          <div class="linea"><span>Tiempo restante</span>
-            <strong data-tipo-contador="restante" data-epoch="${h.salida_prevista_epoch}"></strong></div>
-          <div class="linea"><span>Cobro base</span>
-            ${h.pagado_base ? '<span class="etiqueta verde">Pagado</span>' : '<span class="etiqueta amarilla">Pendiente</span>'}</div>
-        </div>
-      </div>
-      <div class="ph-acciones">
-        <button class="boton bloque" id="ph-gestionar">${icono('carro', 15)} Gestionar estancia</button>
-        <button class="boton secundario bloque" id="ph-pedido">${icono('copa', 15)} Agregar pedido</button>
-        <button class="boton peligro bloque" id="ph-salida">Finalizar estancia</button>
-      </div>`;
-    const estancia = { id: h.estancia_id, habitacion_nombre: h.nombre, estancia_id: h.estancia_id };
-    panel.querySelector('#ph-gestionar').addEventListener('click', () => modalEstancia(h));
-    panel.querySelector('#ph-pedido').addEventListener('click', () => modalPedidos(estancia));
-    panel.querySelector('#ph-salida').addEventListener('click', () => modalSalida(h.estancia_id));
-    actualizarContadores();
-    return;
-  }
-
-  if (h.estado === 'limpieza') {
-    panel.innerHTML = cabecera + `
-      <div class="ph-cuerpo">
-        <div class="desglose">
-          <div class="linea"><span>En limpieza desde hace</span>
-            <strong>${formatoMinutos(h.minutos_limpieza || 0)}</strong></div>
-        </div>
-        <p class="ayuda">Cuando la habitación esté lista, márquela como limpia para que vuelva a estar disponible.</p>
-      </div>
-      <button class="boton bloque" id="ph-limpia">${icono('check', 15)} Marcar como limpia</button>`;
-    panel.querySelector('#ph-limpia').addEventListener('click', async () => {
-      const respuesta = await apiPost(`/habitaciones/${h.id}/limpia`);
-      avisoRespuesta(respuesta);
-      if (respuesta.success) { cerrarPanelHabitacion(); refrescarVistaOperativa(); }
-    });
-    return;
-  }
-
-  // Reservada
-  panel.innerHTML = cabecera + `
-    <div class="ph-cuerpo">
-      <div class="desglose">
-        <div class="linea"><span>Llegada prevista</span>
-          <strong>${h.reserva_fecha_hora ? formatoFechaHora(h.reserva_fecha_hora) : '—'}</strong></div>
-        <div class="linea"><span>Placa</span><strong>${h.reserva_placa ? escapar(h.reserva_placa) : '—'}</strong></div>
-      </div>
-    </div>
-    <button class="boton bloque" id="ph-reserva">${icono('calendario', 15)} Gestionar reserva</button>`;
-  panel.querySelector('#ph-reserva').addEventListener('click', () => modalReservaHabitacion(h));
-}
-
-/** Acción al tocar una tarjeta cuando no hay panel (teléfonos). */
+/** Acción al tocar una tarjeta según su estado. */
 function accionHabitacion(habitacion) {
   // La limpieza siempre está disponible; el resto exige caja abierta.
   if (habitacion.estado === 'limpieza') return modalLimpieza(habitacion);
@@ -565,65 +354,54 @@ async function cargarDashboard() {
   const d = respuesta.data;
 
   const seccion = document.getElementById('seccion-dashboard');
-  const hora = new Date().getHours();
-  const saludo = hora < 12 ? 'Buenos días' : (hora < 19 ? 'Buenas tardes' : 'Buenas noches');
-  const nombreCorto = String(App.sesion.nombre || '').trim().split(/\s+/)[0];
-  const ocupacion = d.habitaciones.ocupada + d.habitaciones.disponible +
-    d.habitaciones.limpieza + d.habitaciones.reservada;
-  const porcentaje = ocupacion ? Math.round((d.habitaciones.ocupada / ocupacion) * 100) : 0;
-
   seccion.innerHTML = `
     <div class="encabezado-seccion">
       <div>
-        <h2>${saludo}, ${escapar(nombreCorto)}</h2>
-        <div class="sub">${formatoFecha(d.fecha)}</div>
+        <h2>Resumen de hoy</h2>
+        <div class="sub">${formatoFecha(d.fecha)} · datos del hotel seleccionado</div>
       </div>
     </div>
 
     <div class="malla-resumen">
       <div class="tarjeta-resumen dorada">
         <div class="icono-chip">${icono('dinero', 20)}</div>
-        <div class="titulo">Ingresos de hoy</div>
+        <div class="titulo">Ingresos del día</div>
         <div class="valor monto">${formatoQ(d.ingresos_dia.total)}</div>
-        <div class="extra">Habitaciones ${formatoQ(d.ingresos_dia.habitaciones)} · Consumos ${formatoQ(d.ingresos_dia.pedidos)}</div>
-      </div>
-      <div class="tarjeta-resumen">
-        <div class="icono-chip">${icono('cama', 20)}</div>
-        <div class="titulo">Ocupación</div>
-        <div class="valor">${porcentaje}<span class="suave" style="font-size:17px">%</span></div>
-        <div class="extra">${d.habitaciones.ocupada} ocupadas · ${d.habitaciones.disponible} libres · ${d.habitaciones.limpieza} en limpieza</div>
+        <div class="extra">Habitaciones ${formatoQ(d.ingresos_dia.habitaciones)} · Pedidos ${formatoQ(d.ingresos_dia.pedidos)}</div>
       </div>
       <div class="tarjeta-resumen">
         <div class="icono-chip">${icono('carro', 20)}</div>
-        <div class="titulo">Clientes de hoy</div>
+        <div class="titulo">Clientes del día</div>
         <div class="valor">${d.clientes_dia}</div>
-        <div class="extra">Entradas registradas en el día</div>
+        <div class="extra">Estancias registradas hoy</div>
+      </div>
+      <div class="tarjeta-resumen">
+        <div class="icono-chip">${icono('cama', 20)}</div>
+        <div class="titulo">Ocupación actual</div>
+        <div class="valor">${d.habitaciones.ocupada} <span class="suave" style="font-size:15px">ocupadas</span></div>
+        <div class="extra">${d.habitaciones.disponible} disponibles · ${d.habitaciones.limpieza} en limpieza · ${d.habitaciones.reservada} reservadas</div>
       </div>
       <div class="tarjeta-resumen">
         <div class="icono-chip">${d.alertas.total ? icono('alerta', 20) : icono('check', 20)}</div>
-        <div class="titulo">Pendientes</div>
+        <div class="titulo">Alertas activas</div>
         <div class="valor" style="color:${d.alertas.total ? 'var(--rojo)' : 'var(--verde)'}">${d.alertas.total}</div>
-        <div class="extra">${d.alertas.tiempo_excedido.length} con tiempo excedido · ${d.alertas.limpieza_pendiente.length} por limpiar · ${d.alertas.bajo_stock.length} con poco stock</div>
+        <div class="extra">${d.alertas.tiempo_excedido.length} tiempo excedido · ${d.alertas.limpieza_pendiente.length} limpieza · ${d.alertas.bajo_stock.length} bajo stock</div>
       </div>
     </div>
 
-    <div class="malla-2col">
-      <div class="panel">
-        <h3>¿Qué quiere hacer?</h3>
-        <div class="malla-accesos">
-          <button class="acceso-rapido" data-ir="tablero"><span class="ico">${icono('cama', 19)}</span>Registrar entrada</button>
-          <button class="acceso-rapido" data-ir="estancias"><span class="ico">${icono('carro', 19)}</span>Ver estancias</button>
-          <button class="acceso-rapido" data-ir="gastos"><span class="ico">${icono('recibo', 19)}</span>Registrar gasto</button>
-          <button class="acceso-rapido" data-ir="reportes"><span class="ico">${icono('grafica', 19)}</span>Ver reportes</button>
-          <button class="acceso-rapido" data-ir="inventario"><span class="ico">${icono('paquete', 19)}</span>Inventario</button>
-          <button class="acceso-rapido" data-ir="habitaciones"><span class="ico">${icono('puerta', 19)}</span>Precios y tarifas</button>
-        </div>
+    <div class="panel">
+      <h3>Accesos rápidos</h3>
+      <div class="malla-accesos">
+        <button class="acceso-rapido" data-ir="tablero"><span class="ico">${icono('cama', 19)}</span>Tablero</button>
+        <button class="acceso-rapido" data-ir="reportes"><span class="ico">${icono('grafica', 19)}</span>Ver reportes</button>
+        <button class="acceso-rapido" data-ir="inventario"><span class="ico">${icono('paquete', 19)}</span>Inventario</button>
+        <button class="acceso-rapido" data-ir="usuarios"><span class="ico">${icono('usuarios', 19)}</span>Usuarios</button>
       </div>
+    </div>
 
-      <div class="panel">
-        <h3>Requiere su atención</h3>
-        <div id="dashboard-alertas">${htmlListaAlertas(d.alertas)}</div>
-      </div>
+    <div class="panel">
+      <h3>Alertas</h3>
+      <div id="dashboard-alertas">${htmlListaAlertas(d.alertas)}</div>
     </div>`;
 
   seccion.querySelectorAll('[data-ir]').forEach((boton) => {

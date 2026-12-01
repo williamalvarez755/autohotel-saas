@@ -4,6 +4,17 @@ Registro de cambios mayores del sistema. Cada entrada documenta QUÉ cambió, PO
 
 ---
 
+## 2026-11-30 · v2.12.1 — Vuelta al diseño anterior, con la identidad ByTe
+
+El usuario decidió **descartar el rediseño** de las versiones v3.0 a v3.3 (sistema "Cristal", tablero con panel lateral y fichas de colores) y volver a la interfaz anterior, más sencilla. Las entradas v3.x se conservan abajo como registro de lo que se probó y por qué se descartó.
+
+- Se revirtieron al estado de v2.12: `public/css/estilos.css`, `public/app.html`, `public/superadmin.html` y los scripts `app.js`, `comun.js`, `operaciones.js`, `superadmin.js`, `reportes-tabla.js`. Vuelven la navegación agrupada en Panel/Operación/Gestión, las tarjetas de habitación con filo de estado y chips de tarifas, los modales de siempre y el menú móvil en hoja inferior.
+- **El login NO se tocó**: quedó exactamente como estaba, con el logo de AutoHoteles ByTe, la tipografía Plus Jakarta Sans y la tarjeta de vidrio. Como el CSS que lo sostenía desapareció con la reversión, su aspecto se reescribió en un bloque autocontenido al final de la hoja de estilos (sin depender de tokens que ya no existen).
+- **La identidad de marca se conserva**: el isotipo real acompaña a la barra superior de los dos paneles (con su variante clara para el tema oscuro), los títulos y el favicon dicen AutoHoteles ByTe.
+- Nada de backend cambió: 259/259 pruebas siguen pasando.
+
+Verificado: login idéntico, las 11 secciones del panel operativo y las 5 del panel del proveedor cargan, el tablero abre sus modales y los dos temas se ven correctos.
+
 ## 2026-11-27 · v3.3 — Tablero con panel de operación
 
 Segunda iteración de diseño sobre una referencia visual que trajo el usuario. Cambia la **forma de operar el tablero**, no solo su aspecto.

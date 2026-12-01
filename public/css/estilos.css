@@ -1863,10 +1863,10 @@ html[data-tema="claro"] .marca-logo {
   gap: 10px;
   margin-bottom: 14px;
 }
-.nombre-hab {
-  font-size: 17px;
+.tarjeta-habitacion .nombre-hab {
+  font-size: 22px;
   font-weight: 700;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.025em;
   color: var(--texto-fuerte);
   white-space: nowrap;
   overflow: hidden;
@@ -1992,6 +1992,7 @@ html[data-tema="claro"] .marca-logo {
   .tarjeta-habitacion { padding: 13px 13px 0 16px; }
   .accion-hab { margin: 12px -13px 0 -16px; padding: 10px 13px 10px 16px; }
   .hab-valor { font-size: 23px; }
+  .tarjeta-habitacion .nombre-hab { font-size: 20px; }
 }
 
 /* ============================================================
